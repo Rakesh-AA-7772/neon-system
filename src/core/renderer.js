@@ -200,6 +200,25 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
   systemRoot.add(sunlight);
 
   const textureLoader = new THREE.TextureLoader();
+
+  // Prefer public/bg.jpg when the asset is supplied; keep the generated nebula
+  // as a visible fallback so the scene and PNG export are never left blank.
+  textureLoader.load(
+    '/bg.jpg',
+    (imageTexture) => {
+      imageTexture.colorSpace = THREE.SRGBColorSpace;
+      imageTexture.mapping = THREE.EquirectangularReflectionMapping;
+      imageTexture.needsUpdate = true;
+      const generatedBackground = textures.get('nebula-background');
+      textures.set('nebula-background', imageTexture);
+      scene.background = imageTexture;
+      generatedBackground?.dispose();
+    },
+    undefined,
+    () => {
+      // public/bg.jpg is optional; the generated nebula remains active when absent.
+    }
+  );
   const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), lowPowerDevice ? 2 : 4);
 
   function loadTexture(body) {
