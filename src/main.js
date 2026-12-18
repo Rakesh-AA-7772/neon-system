@@ -2,7 +2,6 @@ import './style.css';
 import { createSolarSystemRenderer } from './core/renderer.js';
 import { createCanvasFallbackRenderer } from './core/renderer-2d.js';
 import { setupAudio } from './services/audio.js';
-import { loadVisitCount } from './services/visits.js';
 import { bindControls } from './ui/controls.js';
 import { createPlanetModal } from './ui/planet-modal.js';
 import { createExplorationHud } from './ui/exploration-hud.js';
@@ -50,8 +49,6 @@ const destroyAudio = setupAudio({
   pauseButton: document.getElementById('audioPause'),
   status: document.getElementById('audioStatus')
 });
-
-loadVisitCount(document.getElementById('visitCount'));
 
 window.addEventListener('pagehide', () => {
   controls.destroy();

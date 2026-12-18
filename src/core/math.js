@@ -1,5 +1,6 @@
 export const TWO_PI = Math.PI * 2;
-export const MAX_ORBIT_AU = 30.05;
+// Neptune's aphelion (~30.36 AU), so the complete outer orbit stays in frame.
+export const MAX_ORBIT_AU = 30.36;
 
 export function auToWorld(au, width, height, zoom, maxAU = MAX_ORBIT_AU) {
   // Linear AU mapping. maxAU changes only the camera window, never the AU values.

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {
   CELESTIAL_BODIES, PLANETS, MOON, formatAU, formatAverageDistance
 } from '../data/solar-system.js';
-import { clamp, TWO_PI } from './math.js';
+import { clamp, MAX_ORBIT_AU, TWO_PI } from './math.js';
 
 const GLOBAL_SPEED = 0.28;
 const MODEL_UNITS_PER_AU = 1.15;
@@ -43,6 +43,53 @@ function createGlowTexture() {
   context.fillRect(0, 0, 128, 128);
   const texture = new THREE.CanvasTexture(surface);
   texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+
+function createNebulaBackgroundTexture() {
+  const width = 1536;
+  const height = 768;
+  const surface = document.createElement('canvas');
+  surface.width = width;
+  surface.height = height;
+  const context = surface.getContext('2d');
+
+  context.fillStyle = '#030611';
+  context.fillRect(0, 0, width, height);
+
+  const drawCloud = (x, y, radiusX, radiusY, color) => {
+    context.save();
+    context.translate(x * width, y * height);
+    context.scale(radiusX, radiusY);
+    const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 1);
+    gradient.addColorStop(0, color);
+    gradient.addColorStop(0.42, color);
+    gradient.addColorStop(1, 'rgba(0,0,0,0)');
+    context.fillStyle = gradient;
+    context.fillRect(-1, -1, 2, 2);
+    context.restore();
+  };
+
+  drawCloud(0.18, 0.50, 0.62, 0.66, 'rgba(38,54,119,0.34)');
+  drawCloud(0.34, 0.28, 0.34, 0.44, 'rgba(73,56,142,0.22)');
+  drawCloud(0.67, 0.42, 0.48, 0.58, 'rgba(24,69,120,0.28)');
+  drawCloud(0.82, 0.78, 0.38, 0.40, 'rgba(58,49,128,0.20)');
+  drawCloud(0.53, 0.78, 0.30, 0.30, 'rgba(27,86,109,0.12)');
+
+  const vignette = context.createRadialGradient(
+    width * 0.5, height * 0.5, height * 0.08,
+    width * 0.5, height * 0.5, width * 0.72
+  );
+  vignette.addColorStop(0, 'rgba(0,0,0,0)');
+  vignette.addColorStop(1, 'rgba(1,3,10,0.68)');
+  context.fillStyle = vignette;
+  context.fillRect(0, 0, width, height);
+
+  const texture = new THREE.CanvasTexture(surface);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.mapping = THREE.EquirectangularReflectionMapping;
+  texture.needsUpdate = true;
   return texture;
 }
 
@@ -123,6 +170,9 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
   const bodyMeshes = new Map();
   const bodyMaterials = new Map();
   const textures = new Map();
+  const backgroundTexture = createNebulaBackgroundTexture();
+  textures.set('nebula-background', backgroundTexture);
+  scene.background = backgroundTexture;
   const sphereMeshes = [];
   const atmosphereMeshes = [];
   const interactiveMeshes = [];
@@ -284,7 +334,7 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false
   }));
   // Keep the corona close to the Sun instead of washing across the inner orbits.
-  sunGlow.scale.set(0.68, 0.68, 1);
+  sunGlow.scale.set(0.32, 0.32, 1);
   sunGlow.renderOrder = 3;
   systemRoot.add(sunGlow);
 
@@ -360,9 +410,18 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
 
   function getBaseCameraDistance() {
     const aspect = width / Math.max(1, height);
-    return state.viewMode === 'inner'
-      ? Math.max(8.2, 7.5 / Math.max(0.35, aspect))
-      : Math.max(100, 92 / Math.max(0.35, aspect));
+    const framedPlanets = PLANETS.filter((body) =>
+      body.kind === 'planet' && (state.viewMode !== 'inner' || body.distAU <= 2)
+    );
+    const furthestAphelionAU = Math.max(...framedPlanets.map((body) =>
+      body.distAU * (1 + (body.orbitalEccentricity || 0))
+    ));
+    const limitingHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5))
+      * Math.min(1, aspect);
+    const padding = state.viewMode === 'inner' ? 1.22 : 1.10;
+    const fitDistance = (furthestAphelionAU * MODEL_UNITS_PER_AU * padding)
+      / Math.max(0.05, limitingHalfFov);
+    return Math.max(state.viewMode === 'inner' ? 7.5 : 40, fitDistance);
   }
 
   function resize() {
@@ -374,8 +433,14 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
 
-    // Full System fits 30.05 AU; Inner System frames the Mercury–Mars region.
+    // Frame complete planetary ellipses through Neptune's aphelion; the inner view
+    // keeps the same AU scale and simply frames Mercury through Mars.
     baseCameraDistance = getBaseCameraDistance();
+    camera.far = Math.max(
+      520,
+      baseCameraDistance + MAX_ORBIT_AU * MODEL_UNITS_PER_AU * 10 + 120
+    );
+    camera.updateProjectionMatrix();
     targetCameraDistance = state.explorationId
       ? getExplorationCameraDistance(state.explorationId)
       : baseCameraDistance * (state.centerOn === 'sun' ? 1 : FOCUS_CAMERA_FACTOR);

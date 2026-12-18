@@ -22,16 +22,17 @@ A cinematic, interactive Solar System visualizer built with Vite and Three.js.
 
 ## Scientific scale notes
 
-- Orbit radii are linear in AU, using the planets' published mean Sun distances (approximately their orbital semi-major axes).
-- Full System frames all eight planets. Inner System is a closer camera framing of Mercury through Mars; Jupiter through Neptune remain at their true AU coordinates outside the frame. Neither view changes the underlying orbit distances.
-- The table and planet labels show the real average distance in AU and kilometres.
-- The Sun's broad visual halo is kept close to the Sun so it does not obscure the inner-orbit spacing.
-- Planet visual radii are enlarged so they remain visible. Their diameters are not to scale with the orbit distances.
-- The Moon's displayed separation from Earth is enlarged; its real average Earth distance (384,400 km) is shown in the tooltip and profile.
-- Orbital paths use simplified ellipses. This is an educational visualization, not a real-time ephemeris or a prediction of exact planetary positions.
+- Planetary mean Sun distances use NASA Planet Compare's published Orbit Distance values in kilometres. AU values are derived relative to Earth's 149,598,262 km mean distance; these represent orbital semi-major axes, not instantaneous planet-to-Sun distances.
+- The 3D orbit paths share one linear AU scale and use each planet's semi-major axis, eccentricity and inclination. No orbit is compressed or expanded to make the outer planets appear closer.
+- Full System fits the complete planetary ellipses through Neptune's aphelion (about 30.36 AU). Inner System uses the same coordinates and scale, but frames Mercury through Mars.
+- Camera framing changes only what is visible. Planet visual radii remain intentionally enlarged independently of their orbits so the worlds can be seen.
+- The Moon's displayed Earth separation is also enlarged for visibility; its real average distance (384,400 km) is shown in its profile and tooltip.
+- Orbital motion uses simplified Kepler-style ellipses and illustrative starting phases. It is not a date-specific ephemeris or a prediction of exact current planetary positions.
 
 ### Sources
 
+- NASA, [Planet Compare — Orbit Distance](https://solarsystem.nasa.gov/planet-compare/)
+- NASA NSSDC, [Planetary Fact Sheet Notes — mean distance and semi-major axis](https://nssdc.gsfc.nasa.gov/planetary/factsheet/planetfact_ratio_notes.html)
 - NASA, [Planet Sizes and Locations](https://science.nasa.gov/solar-system/planets/planet-sizes-and-locations-in-our-solar-system/)
 - NASA, [The Solar System — mean planetary distances and orbital data](https://science.nasa.gov/learn/basics-of-space-flight/chapter1-2/)
 
@@ -68,7 +69,6 @@ src/
     solar-system.js
   services/
     audio.js
-    visits.js
   ui/
     controls.js
     planet-modal.js
@@ -88,10 +88,6 @@ vite.config.js
 - Caps device pixel ratio, adapts antialiasing to smaller devices, and skips rendering while the document is hidden.
 - Performance Mode simplifies geometry, lowers the star count, hides atmosphere effects, uses a 1.0 pixel ratio and caps rendering at 30 FPS.
 - Real-time shadows, bloom and post-processing are intentionally disabled.
-
-## Visit counter note
-
-The frontend requests `GET /api/visits` and accepts either `{ "count": 123 }` or `{ "value": 123 }`. No API or persistent database is included; until one is configured the interface uses a clearly labelled per-browser localStorage count.
 
 ## Assets
 

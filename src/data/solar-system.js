@@ -1,23 +1,24 @@
 /**
- * Planetary values are rounded from NASA's published mean Sun distances and
- * planetary data. distAU is the orbital semi-major axis (mean orbital distance).
- * https://science.nasa.gov/learn/basics-of-space-flight/chapter1-2/
- * https://science.nasa.gov/solar-system/planets/planet-sizes-and-locations-in-our-solar-system/
+ * Mean Sun distances are sourced from NASA Planet Compare. distAU is the
+ * published orbital semi-major axis divided by Earth's 149,598,262 km mean
+ * distance. These are mean distances, not instantaneous planet-to-Sun ranges.
+ * https://solarsystem.nasa.gov/planet-compare/
+ * https://nssdc.gsfc.nasa.gov/planetary/factsheet/planetfact_ratio_notes.html
  *
- * Visual radii are deliberately enlarged. Orbit radii use a shared linear AU scale.
- * The Moon's on-screen separation is enlarged; its real Earth distance is shown.
+ * Orbit positions use one linear AU scale. Visual body radii and the Moon's
+ * displayed Earth separation are enlarged independently for visibility.
  */
 export const CELESTIAL_BODIES = Object.freeze([
   {
     id: 'sun', name: 'Sun', kind: 'star', distAU: 0, distanceKm: 0,
-    visualRadius: 0.22, color: '#ffcc66', speed: 0, orbitalPeriodDays: 0,
+    visualRadius: 0.055, color: '#ffcc66', speed: 0, orbitalPeriodDays: 0,
     orbitalEccentricity: 0, orbitalInclinationDeg: 0, axialTiltDeg: 7.25,
     rotationPeriodHours: 609.12, texture: '/textures/sun.jpg',
     description: 'The Sun is the star at the center of our Solar System. Its gravity holds the system together, and its light and heat make life on Earth possible.',
     nasaUrl: 'https://science.nasa.gov/sun/'
   },
   {
-    id: 'mercury', name: 'Mercury', kind: 'planet', distAU: 0.387, distanceKm: 57900000,
+    id: 'mercury', name: 'Mercury', kind: 'planet', distAU: 0.387098, distanceKm: 57909227,
     visualRadius: 0.075, color: '#cfcfcf', orbitalPeriodDays: 87.969,
     orbitalEccentricity: 0.2056, orbitalInclinationDeg: 7.005, axialTiltDeg: 0.034,
     rotationPeriodHours: 1407.6, texture: '/textures/mercury.jpg',
@@ -25,7 +26,7 @@ export const CELESTIAL_BODIES = Object.freeze([
     nasaUrl: 'https://science.nasa.gov/mercury/'
   },
   {
-    id: 'venus', name: 'Venus', kind: 'planet', distAU: 0.723, distanceKm: 108200000,
+    id: 'venus', name: 'Venus', kind: 'planet', distAU: 0.723334, distanceKm: 108209475,
     visualRadius: 0.105, color: '#f1c40f', orbitalPeriodDays: 224.701,
     orbitalEccentricity: 0.0068, orbitalInclinationDeg: 3.395, axialTiltDeg: 177.4,
     rotationPeriodHours: -5832.5, atmosphereColor: '#f3c27c', atmosphereOpacity: 0.24,
@@ -34,7 +35,7 @@ export const CELESTIAL_BODIES = Object.freeze([
     nasaUrl: 'https://science.nasa.gov/venus/'
   },
   {
-    id: 'earth', name: 'Earth', kind: 'planet', distAU: 1.000, distanceKm: 149600000,
+    id: 'earth', name: 'Earth', kind: 'planet', distAU: 1.000000, distanceKm: 149598262,
     visualRadius: 0.115, color: '#3fa9ff', orbitalPeriodDays: 365.256,
     orbitalEccentricity: 0.0167, orbitalInclinationDeg: 0, axialTiltDeg: 23.44,
     rotationPeriodHours: 23.934, atmosphereColor: '#4e9cff', atmosphereOpacity: 0.22,
@@ -43,7 +44,7 @@ export const CELESTIAL_BODIES = Object.freeze([
     nasaUrl: 'https://science.nasa.gov/earth/'
   },
   {
-    id: 'mars', name: 'Mars', kind: 'planet', distAU: 1.524, distanceKm: 227900000,
+    id: 'mars', name: 'Mars', kind: 'planet', distAU: 1.523706, distanceKm: 227943824,
     visualRadius: 0.085, color: '#ff6b3d', orbitalPeriodDays: 686.98,
     orbitalEccentricity: 0.0934, orbitalInclinationDeg: 1.85, axialTiltDeg: 25.19,
     rotationPeriodHours: 24.623, atmosphereColor: '#d66d55', atmosphereOpacity: 0.11,
@@ -52,7 +53,7 @@ export const CELESTIAL_BODIES = Object.freeze([
     nasaUrl: 'https://science.nasa.gov/mars/'
   },
   {
-    id: 'jupiter', name: 'Jupiter', kind: 'planet', distAU: 5.20, distanceKm: 778600000,
+    id: 'jupiter', name: 'Jupiter', kind: 'planet', distAU: 5.202873, distanceKm: 778340821,
     visualRadius: 0.235, color: '#d8cba8', orbitalPeriodDays: 4332.59,
     orbitalEccentricity: 0.0489, orbitalInclinationDeg: 1.303, axialTiltDeg: 3.13,
     rotationPeriodHours: 9.925, texture: '/textures/jupiter.jpg',
@@ -60,7 +61,7 @@ export const CELESTIAL_BODIES = Object.freeze([
     nasaUrl: 'https://science.nasa.gov/jupiter/'
   },
   {
-    id: 'saturn', name: 'Saturn', kind: 'planet', distAU: 9.58, distanceKm: 1434000000,
+    id: 'saturn', name: 'Saturn', kind: 'planet', distAU: 9.536651, distanceKm: 1426666422,
     visualRadius: 0.205, color: '#f5d7a3', orbitalPeriodDays: 10759.22,
     orbitalEccentricity: 0.0565, orbitalInclinationDeg: 2.485, axialTiltDeg: 26.73,
     rotationPeriodHours: 10.7, texture: '/textures/saturn.jpg',
@@ -68,7 +69,7 @@ export const CELESTIAL_BODIES = Object.freeze([
     nasaUrl: 'https://science.nasa.gov/saturn/'
   },
   {
-    id: 'uranus', name: 'Uranus', kind: 'planet', distAU: 19.20, distanceKm: 2872000000,
+    id: 'uranus', name: 'Uranus', kind: 'planet', distAU: 19.189115, distanceKm: 2870658186,
     visualRadius: 0.15, color: '#8cf0e0', orbitalPeriodDays: 30688.5,
     orbitalEccentricity: 0.0463, orbitalInclinationDeg: 0.773, axialTiltDeg: 97.77,
     rotationPeriodHours: -17.24, atmosphereColor: '#79e9dc', atmosphereOpacity: 0.14,
@@ -77,7 +78,7 @@ export const CELESTIAL_BODIES = Object.freeze([
     nasaUrl: 'https://science.nasa.gov/uranus/'
   },
   {
-    id: 'neptune', name: 'Neptune', kind: 'planet', distAU: 30.05, distanceKm: 4495000000,
+    id: 'neptune', name: 'Neptune', kind: 'planet', distAU: 30.069844, distanceKm: 4498396441,
     visualRadius: 0.15, color: '#547aff', orbitalPeriodDays: 60182,
     orbitalEccentricity: 0.0095, orbitalInclinationDeg: 1.77, axialTiltDeg: 28.32,
     rotationPeriodHours: 16.11, atmosphereColor: '#477dff', atmosphereOpacity: 0.16,
@@ -104,7 +105,7 @@ export const BODY_BY_ID = Object.freeze(Object.fromEntries(CELESTIAL_BODIES.map(
 export function formatAU(value) {
   const number = Number(value);
   if (!Number.isFinite(number)) return '—';
-  return number < 1 ? number.toFixed(3) : number.toFixed(2);
+  return number.toFixed(6);
 }
 
 export function formatAverageDistance(body) {
@@ -113,6 +114,5 @@ export function formatAverageDistance(body) {
   if (body.kind === 'moon') return '384,400 km from Earth';
   const km = body.distanceKm;
   if (!Number.isFinite(km)) return 'Distance unavailable';
-  if (km >= 1000000000) return `${(km / 1000000000).toFixed(3)} billion km`;
-  return `${(km / 1000000).toFixed(1)} million km`;
+  return `${km.toLocaleString('en-US')} km`;
 }
