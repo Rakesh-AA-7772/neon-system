@@ -201,10 +201,10 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
 
   const textureLoader = new THREE.TextureLoader();
 
-  // Prefer public/bg.jpg when the asset is supplied; keep the generated nebula
-  // as a visible fallback so the scene and PNG export are never left blank.
+  // Resolve the root-level image through Vite so it is included in production builds.
+  // Keep the generated nebula active until the bundled image has loaded successfully.
   textureLoader.load(
-    '/bg.jpg',
+    new URL('../../bg.jpg', import.meta.url).href,
     (imageTexture) => {
       imageTexture.colorSpace = THREE.SRGBColorSpace;
       imageTexture.mapping = THREE.EquirectangularReflectionMapping;
