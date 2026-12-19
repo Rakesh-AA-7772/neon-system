@@ -9,6 +9,8 @@ const MODEL_UNITS_PER_AU = 1.15;
 const MAX_TRAIL_POINTS = 72;
 const ORBIT_SEGMENTS = 144;
 const FOCUS_CAMERA_FACTOR = 0.72;
+const BACKGROUND_RADIUS = 1200;
+const MIN_BACKGROUND_FAR = 1800;
 
 function orbitalCoordinates(body, eccentricAnomaly, target = new THREE.Vector3()) {
   const semiMajor = body.distAU * MODEL_UNITS_PER_AU;
@@ -88,17 +90,28 @@ function createNebulaBackgroundTexture() {
 
   const texture = new THREE.CanvasTexture(surface);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.mapping = THREE.EquirectangularReflectionMapping;
+  texture.mapping = THREE.UVMapping;
   texture.needsUpdate = true;
   return texture;
 }
 
-function createStarPositions(count) {
+function createStarPositions(count, minRadius, maxRadius, seed) {
   const positions = new Float32Array(count * 3);
+  let randomState = seed >>> 0;
+  const random = () => {
+    randomState = (randomState * 1664525 + 1013904223) >>> 0;
+    return randomState / 0x100000000;
+  };
+
   for (let index = 0; index < count; index += 1) {
-    positions[index * 3] = (Math.random() - 0.5) * 260;
-    positions[index * 3 + 1] = (Math.random() - 0.5) * 150;
-    positions[index * 3 + 2] = -65 - Math.random() * 105;
+    // Uniformly distribute directions over a sphere, then vary radial depth.
+    const vertical = random() * 2 - 1;
+    const azimuth = random() * TWO_PI;
+    const radius = minRadius + random() * (maxRadius - minRadius);
+    const planar = Math.sqrt(Math.max(0, 1 - vertical * vertical));
+    positions[index * 3] = radius * planar * Math.cos(azimuth);
+    positions[index * 3 + 1] = radius * vertical;
+    positions[index * 3 + 2] = radius * planar * Math.sin(azimuth);
   }
   return positions;
 }
@@ -153,7 +166,7 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x050711);
-  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 520);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, MIN_BACKGROUND_FAR);
   const systemRoot = new THREE.Group();
   systemRoot.rotation.order = 'YXZ';
   scene.add(systemRoot);
@@ -172,7 +185,24 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
   const textures = new Map();
   const backgroundTexture = createNebulaBackgroundTexture();
   textures.set('nebula-background', backgroundTexture);
-  scene.background = backgroundTexture;
+
+  // The camera lives inside this inward-facing sphere. The texture is the distant
+  // sky; separate star layers below provide real depth and subtle parallax.
+  const backgroundMaterial = new THREE.MeshBasicMaterial({
+    map: backgroundTexture,
+    side: THREE.BackSide,
+    depthWrite: false,
+    toneMapped: false
+  });
+  const backgroundSphere = new THREE.Mesh(
+    new THREE.SphereGeometry(BACKGROUND_RADIUS, 64, 48),
+    backgroundMaterial
+  );
+  backgroundSphere.name = 'Spherical deep-space backdrop';
+  backgroundSphere.frustumCulled = false;
+  backgroundSphere.renderOrder = -100;
+  scene.add(backgroundSphere);
+  scene.background = new THREE.Color(0x030611);
   const sphereMeshes = [];
   const atmosphereMeshes = [];
   const interactiveMeshes = [];
@@ -207,16 +237,17 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     new URL('../../bg.jpg', import.meta.url).href,
     (imageTexture) => {
       imageTexture.colorSpace = THREE.SRGBColorSpace;
-      imageTexture.mapping = THREE.EquirectangularReflectionMapping;
+      imageTexture.mapping = THREE.UVMapping;
       imageTexture.needsUpdate = true;
       const generatedBackground = textures.get('nebula-background');
       textures.set('nebula-background', imageTexture);
-      scene.background = imageTexture;
+      backgroundMaterial.map = imageTexture;
+      backgroundMaterial.needsUpdate = true;
       generatedBackground?.dispose();
     },
     undefined,
     () => {
-      // public/bg.jpg is optional; the generated nebula remains active when absent.
+      // The bundled bg.jpg is optional; keep the generated nebula if it cannot load.
     }
   );
   const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), lowPowerDevice ? 2 : 4);
@@ -410,22 +441,77 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
   function buildStarField(count) {
     if (starField) {
       scene.remove(starField);
-      starField.geometry.dispose();
-      starField.material.dispose();
+      starField.traverse((object) => {
+        object.geometry?.dispose();
+        if (Array.isArray(object.material)) {
+          object.material.forEach((material) => material.dispose());
+        } else {
+          object.material?.dispose();
+        }
+      });
     }
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(createStarPositions(count), 3));
-    const material = new THREE.PointsMaterial({
-      color: 0xcbd9ff, size: lowPowerDevice ? 1.8 : 2.1,
-      transparent: true, opacity: 0.76, sizeAttenuation: true,
-      depthWrite: false, toneMapped: false
-    });
-    starField = new THREE.Points(geometry, material);
-    starField.name = 'Slowly drifting background stars';
+
+    const layers = [
+      {
+        fraction: 0.30, minRadius: 470, maxRadius: 600,
+        size: lowPowerDevice ? 2.8 : 3.2, color: 0xaac4ff,
+        opacity: 0.68, seed: 0x1a2b3c, drift: 0.00062,
+        name: 'Near star layer'
+      },
+      {
+        fraction: 0.34, minRadius: 680, maxRadius: 860,
+        size: lowPowerDevice ? 3.2 : 3.8, color: 0xdce7ff,
+        opacity: 0.64, seed: 0x4d5e6f, drift: 0.00031,
+        name: 'Mid-distance star layer'
+      },
+      {
+        fraction: 0.36, minRadius: 940, maxRadius: 1120,
+        size: lowPowerDevice ? 3.5 : 4.2, color: 0x9ddfff,
+        opacity: 0.58, seed: 0x7a8b9c, drift: 0.00014,
+        name: 'Far star layer'
+      }
+    ];
+
+    starField = new THREE.Group();
+    starField.name = 'Three-dimensional layered star field';
     starField.frustumCulled = false;
+
+    let allocated = 0;
+    layers.forEach((layer, index) => {
+      const layerCount = index === layers.length - 1
+        ? count - allocated
+        : Math.max(1, Math.round(count * layer.fraction));
+      allocated += layerCount;
+
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute(
+        'position',
+        new THREE.BufferAttribute(
+          createStarPositions(layerCount, layer.minRadius, layer.maxRadius, layer.seed),
+          3
+        )
+      );
+
+      const material = new THREE.PointsMaterial({
+        color: layer.color,
+        size: layer.size,
+        transparent: true,
+        opacity: layer.opacity,
+        sizeAttenuation: true,
+        depthWrite: false,
+        toneMapped: false
+      });
+
+      const points = new THREE.Points(geometry, material);
+      points.name = layer.name;
+      points.userData.drift = layer.drift;
+      points.frustumCulled = false;
+      starField.add(points);
+    });
+
     scene.add(starField);
   }
-  buildStarField(260);
+  buildStarField(lowPowerDevice ? 360 : 680);
 
   function getBaseCameraDistance() {
     const aspect = width / Math.max(1, height);
@@ -456,7 +542,7 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     // keeps the same AU scale and simply frames Mercury through Mars.
     baseCameraDistance = getBaseCameraDistance();
     camera.far = Math.max(
-      520,
+      MIN_BACKGROUND_FAR,
       baseCameraDistance + MAX_ORBIT_AU * MODEL_UNITS_PER_AU * 10 + 120
     );
     camera.updateProjectionMatrix();
@@ -631,7 +717,7 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     sphereGeometry.dispose();
     sphereGeometry = nextGeometry;
     for (const atmosphere of atmosphereMeshes) atmosphere.visible = !enabled;
-    buildStarField(enabled ? 110 : 260);
+    buildStarField(enabled ? 120 : (lowPowerDevice ? 360 : 680));
     if (enabled) clearTrails();
     resize();
   }
@@ -665,8 +751,11 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     updateSystemTransform(deltaTime);
     updateCamera(deltaTime);
     if (starField && state.running) {
-      starField.rotation.y += deltaTime * 0.0013;
-      starField.rotation.x += deltaTime * 0.00025;
+      for (const layer of starField.children) {
+        const drift = layer.userData.drift || 0;
+        layer.rotation.y += deltaTime * drift;
+        layer.rotation.x += deltaTime * drift * 0.22;
+      }
     }
     updateTrails(now);
     if (frameCount % (state.performanceMode ? 3 : 2) === 0) updateLabels();

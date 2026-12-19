@@ -11,7 +11,9 @@ A cinematic, interactive Solar System visualizer built with Vite and Three.js.
 - Full System and Inner System camera views; both preserve the same linear AU coordinates
 - Atmospheric glow layers for Venus, Earth, Mars, Uranus and Neptune
 - Saturn's rings, Jupiter's Great Red Spot and band accents
-- Slowly drifting background stars and eased camera focus transitions
+- `bg.jpg` mapped onto an inward-facing 3D sky sphere, with a procedural nebula fallback
+- Three spherical star layers at different distances, with subtle independent drift for a stronger sense of depth
+- Eased camera focus transitions
 - Drag to rotate, scroll or slider to zoom, and click a planet for its details
 - Pause, time-scale, focus-object, orbit, trail and label controls
 - Performance mode with reduced sphere detail, fewer stars, disabled atmosphere layers, 1.0 pixel ratio and a 30 FPS cap
@@ -84,9 +86,9 @@ vite.config.js
 - Reuses one sphere geometry for body surfaces and atmosphere shells.
 - Loads each surface texture once and reuses it.
 - Builds orbit paths once rather than regenerating them every frame.
-- Uses one `THREE.Points` star-field draw call.
+- Uses three batched `THREE.Points` layers to create a lightweight 3D star volume.
 - Caps device pixel ratio, adapts antialiasing to smaller devices, and skips rendering while the document is hidden.
-- Performance Mode simplifies geometry, lowers the star count, hides atmosphere effects, uses a 1.0 pixel ratio and caps rendering at 30 FPS.
+- Performance Mode simplifies geometry, reduces the layered star count, hides atmosphere effects, uses a 1.0 pixel ratio and caps rendering at 30 FPS.
 - Real-time shadows, bloom and post-processing are intentionally disabled.
 
 ## Assets
