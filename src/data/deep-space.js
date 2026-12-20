@@ -26,8 +26,8 @@ export const DEEP_SPACE_RANGES = Object.freeze({
 });
 
 const DEG = Math.PI / 180;
-const voyager1DistanceAU = 172.68504013;
-const voyager2DistanceAU = 144.77002245;
+const voyager1DistanceAU = 172.69632562;
+const voyager2DistanceAU = 144.78008165;
 const voyager1Latitude = 35 * DEG;
 const voyager2Latitude = -48 * DEG;
 const voyager1Direction = [
@@ -117,7 +117,7 @@ export const DEEP_SPACE_STOPS = Object.freeze([
     name: 'Voyager 2',
     category: 'INTERSTELLAR SPACECRAFT',
     distanceAU: voyager2DistanceAU,
-    distanceText: '144.770 AU from the Sun · NASA snapshot',
+    distanceText: '144.780 AU from the Sun · NASA snapshot',
     lightTimeText: 'Sun-to-probe light time is about 20 hours 04 minutes',
     focusAU: voyager2Direction.map((component) => component * voyager2DistanceAU),
     cameraDistanceAU: 3.5,
@@ -131,7 +131,7 @@ export const DEEP_SPACE_STOPS = Object.freeze([
     name: 'Voyager 1',
     category: 'INTERSTELLAR SPACECRAFT',
     distanceAU: voyager1DistanceAU,
-    distanceText: '172.685 AU from the Sun · NASA snapshot',
+    distanceText: '172.696 AU from the Sun · NASA snapshot',
     lightTimeText: 'Sun-to-probe light time is about 23 hours 56 minutes',
     focusAU: voyager1Direction.map((component) => component * voyager1DistanceAU),
     cameraDistanceAU: 3.5,

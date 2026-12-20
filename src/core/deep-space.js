@@ -255,13 +255,13 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
   const voyagerData = [
     {
       name: 'Voyager 1',
-      distanceAU: 172.68504013,
+      distanceAU: 172.69632562,
       direction: [Math.cos(35 * Math.PI / 180) * Math.cos(14 * Math.PI / 180), Math.sin(35 * Math.PI / 180), Math.cos(35 * Math.PI / 180) * Math.sin(14 * Math.PI / 180)],
       color: 0x62e8c8
     },
     {
       name: 'Voyager 2',
-      distanceAU: 144.77002245,
+      distanceAU: 144.78008165,
       direction: [Math.cos(-48 * Math.PI / 180) * Math.cos(-28 * Math.PI / 180), Math.sin(-48 * Math.PI / 180), Math.cos(-48 * Math.PI / 180) * Math.sin(-28 * Math.PI / 180)],
       color: 0xffbd72
     }
