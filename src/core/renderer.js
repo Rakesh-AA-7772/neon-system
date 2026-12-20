@@ -402,7 +402,7 @@ export function createSolarSystemRenderer({
   let width = 1, height = 1;
   let baseCameraDistance = 100, currentCameraDistance = 100, targetCameraDistance = 100;
   let frameCount = 0, previousFrameTime = performance.now(), lastTrailTime = 0;
-  let dragging = false, pointerStart = null, pointerMoved = false, suppressClick = false;
+  let dragging = false, pointerStart = null, pointerMoved = false, suppressClick = false, suppressClickUntil = 0;
   const activePointers = new Map();
   let pinchDistance = 0;
   let pinchGesture = false;
@@ -1141,6 +1141,7 @@ export function createSolarSystemRenderer({
       pointerStart = null;
       pinchDistance = 0;
       suppressClick = true;
+      suppressClickUntil = performance.now() + 450;
     } else if (dragging) {
       dragging = false;
       suppressClick = pointerMoved;
@@ -1151,7 +1152,7 @@ export function createSolarSystemRenderer({
   }
 
   function onClick(event) {
-    if (suppressClick) {
+    if (suppressClick || performance.now() < suppressClickUntil) {
       suppressClick = false;
       return;
     }
