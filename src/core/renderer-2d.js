@@ -42,6 +42,10 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
   let pointerStart = null;
   let pointerMoved = false;
   let suppressClick = false;
+  let suppressClickUntil = 0;
+  const activePointers = new Map();
+  let pinchDistance = 0;
+  let pinchGesture = false;
 
   function resize() {
     const rect = canvas.parentElement.getBoundingClientRect();
@@ -340,21 +344,52 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
     return nearest?.object ?? null;
   }
 
+  function getTouchPointers() {
+    return [...activePointers.values()].filter((pointer) => pointer.pointerType === 'touch');
+  }
+
   function onPointerDown(event) {
     if (event.button !== undefined && event.button !== 0) return;
+    activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY, pointerType: event.pointerType });
+    canvas.setPointerCapture?.(event.pointerId);
+    const touches = getTouchPointers();
+    if (touches.length >= 2) {
+      dragging = false;
+      pointerStart = null;
+      pinchDistance = Math.hypot(touches[0].x - touches[1].x, touches[0].y - touches[1].y);
+      pinchGesture = true;
+      pointerMoved = true;
+      return;
+    }
     dragging = true;
     pointerMoved = false;
+    pinchGesture = false;
     pointerStart = { x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY };
-    canvas.setPointerCapture?.(event.pointerId);
     canvas.style.cursor = 'grabbing';
   }
 
   function onPointerMove(event) {
+    const active = activePointers.get(event.pointerId);
+    if (active) { active.x = event.clientX; active.y = event.clientY; }
+    const touches = getTouchPointers();
+    if (event.pointerType === 'touch' && touches.length >= 2) {
+      const nextDistance = Math.hypot(touches[0].x - touches[1].x, touches[0].y - touches[1].y);
+      if (pinchDistance > 0 && nextDistance > 0) {
+        state.targetZoom = clamp(state.targetZoom * (nextDistance / pinchDistance), 0.5, 10);
+        onZoomChange?.(state.targetZoom);
+      }
+      pinchDistance = nextDistance;
+      pinchGesture = true;
+      pointerMoved = true;
+      suppressClick = true;
+      return;
+    }
+
     const rect = canvas.getBoundingClientRect();
     const localX = event.clientX - rect.left;
     const localY = event.clientY - rect.top;
 
-    if (dragging && pointerStart) {
+    if (dragging && pointerStart && (event.pointerType !== 'touch' || touches.length === 1)) {
       const deltaX = event.clientX - pointerStart.lastX;
       const deltaY = event.clientY - pointerStart.lastY;
       if (Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 4) pointerMoved = true;
@@ -383,16 +418,26 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
     }
   }
 
-  function finishPointer() {
-    if (!dragging) return;
-    dragging = false;
-    suppressClick = pointerMoved;
-    pointerStart = null;
+  function finishPointer(event) {
+    if (event?.pointerId !== undefined) activePointers.delete(event.pointerId);
+    const touches = getTouchPointers();
+    if (pinchGesture) {
+      dragging = false;
+      pointerStart = null;
+      pinchDistance = 0;
+      suppressClick = true;
+      suppressClickUntil = performance.now() + 450;
+    } else if (dragging) {
+      dragging = false;
+      suppressClick = pointerMoved;
+      pointerStart = null;
+    }
+    if (!touches.length) pinchGesture = false;
     canvas.style.cursor = 'grab';
   }
 
   function onClick(event) {
-    if (suppressClick) {
+    if (suppressClick || performance.now() < suppressClickUntil) {
       suppressClick = false;
       return;
     }
@@ -419,6 +464,7 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
   resize();
   loadTextures();
 
+  canvas.style.touchAction = 'none';
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', finishPointer);
