@@ -92,6 +92,9 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
   const onCenterChange = () => {
     renderer.setCenterOn(centerOn.value);
     updateLightTime();
+    if (worldSearch && document.activeElement !== worldSearch) {
+      worldSearch.value = centerOn.selectedOptions[0]?.textContent.trim() || '';
+    }
   };
   const onWorldSearch = () => {
     const query = worldSearch?.value.trim().toLocaleLowerCase();
@@ -185,6 +188,8 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
     showTrails.checked = false;
     showLabels.checked = true;
     centerOn.value = 'sun';
+    if (worldSearch) worldSearch.value = 'Sun';
+    updateLightTime();
     performanceMode.checked = false;
     for (const { input, layerId } of deepSpaceToggles) {
       input.checked = true;
