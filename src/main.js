@@ -22,7 +22,10 @@ const rendererOptions = {
   onExploreChange: (bodyId) => {
     explorationHud?.setActive(bodyId);
     const focusSelect = document.getElementById('centerOn');
-    if (focusSelect) focusSelect.value = bodyId || 'sun';
+    if (focusSelect) {
+      focusSelect.value = bodyId || 'sun';
+      focusSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    }
   },
   onJourneyChange: (stopId) => journeyHud?.setActive(stopId),
   onZoomChange: (value) => {
