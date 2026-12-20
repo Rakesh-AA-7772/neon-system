@@ -34,7 +34,7 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
     sidebarToggle.setAttribute('aria-expanded', String(expanded));
     sidebarToggle.setAttribute('aria-label', expanded ? 'Collapse controls' : 'Open controls');
     sidebarToggle.title = expanded ? 'Collapse controls (H)' : 'Open controls (H)';
-    sidebarToggle.querySelector('span').textContent = expanded ? '☰' : '☰';
+    sidebarToggle.querySelector('span').textContent = expanded ? '×' : '☰';
     window.dispatchEvent(new Event('resize'));
   };
 

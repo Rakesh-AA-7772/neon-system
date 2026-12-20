@@ -104,3 +104,8 @@ Texture and audio files are served from `public/textures/` and `public/audio/`. 
 - Press Escape or use Return to Solar System to move back to the orbital overview.
 - The HUD reuses the current scene, meshes, materials and textures. It does not create another WebGL scene or add a post-processing pipeline.
 - The Canvas 2D compatibility renderer supports the same basic exploration flow.
+
+
+## Automated verification
+
+GitHub Actions runs the Vite production build on pushes to `main` and on pull requests targeting `main`. This catches JavaScript and bundling errors before release.

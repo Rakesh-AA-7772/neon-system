@@ -186,7 +186,7 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
   function drawLabel(name, x, y, radius, scale = 1) {
     if (!state.showLabels) return;
     context.save();
-    context.font = `${Math.max(10, Math.round(11 * (1 + scale * 0.12)))}px Poppins, sans-serif`;
+    context.font = `${Math.max(10, Math.round(11 * (1 + scale * 0.12)))}px Inter, sans-serif`;
     context.textBaseline = 'middle';
     context.fillStyle = 'rgba(0,0,0,0.7)';
     context.fillText(name, x + radius + 7, y + 1);
