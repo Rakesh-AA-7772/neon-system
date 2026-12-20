@@ -76,6 +76,29 @@
               <option value="neptune">Neptune</option>
             </select>
           </div>
+          <div class="quick-tools" aria-label="Quick exploration tools">
+            <div class="select-control">
+              <label for="worldSearch">Quick search</label>
+              <input id="worldSearch" type="search" list="worldSuggestions" placeholder="Find a planet or moon…" autocomplete="off" />
+              <datalist id="worldSuggestions">
+                <option value="Sun"></option><option value="Mercury"></option><option value="Venus"></option>
+                <option value="Earth"></option><option value="Moon"></option><option value="Mars"></option>
+                <option value="Jupiter"></option><option value="Saturn"></option><option value="Uranus"></option><option value="Neptune"></option>
+              </datalist>
+            </div>
+            <div class="button-row quick-tool-buttons">
+              <button id="randomWorldBtn" class="button button-secondary" type="button">Surprise me ↗</button>
+              <button id="shareViewBtn" class="button button-secondary" type="button">Copy view link</button>
+            </div>
+            <div class="quick-light-time">
+              <span>LIGHT TRAVEL TIME FROM SUN</span>
+              <strong id="lightTimeValue">0s</strong>
+            </div>
+            <details class="gesture-guide">
+              <summary>Touch & keyboard guide</summary>
+              <p>One finger: rotate the system. Two fingers: pinch to zoom. Drag with a mouse to rotate and scroll to zoom. Press Space to pause the orbits and H to toggle the controls.</p>
+            </details>
+          </div>
           <div class="button-row">
             <button id="exploreFocusBtn" class="button button-primary" type="button">Explore selected ↗</button>
           </div>
