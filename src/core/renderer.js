@@ -49,100 +49,108 @@ function createGlowTexture() {
 }
 
 
-function createNebulaBackgroundTexture() {
-  const width = 1536;
-  const height = 768;
-  const surface = document.createElement('canvas');
-  surface.width = width;
-  surface.height = height;
-  const context = surface.getContext('2d');
+const NEBULA_VERTEX_SHADER = `
+varying vec3 vDirection;
+void main() {
+  vDirection = normalize(position);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
 
-  context.fillStyle = '#030611';
-  context.fillRect(0, 0, width, height);
+const NEBULA_FRAGMENT_SHADER = `
+precision highp float;
+varying vec3 vDirection;
 
-  const drawCloud = (x, y, radiusX, radiusY, color) => {
-    context.save();
-    context.translate(x * width, y * height);
-    context.scale(radiusX, radiusY);
-    const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 1);
-    gradient.addColorStop(0, color);
-    gradient.addColorStop(0.42, color);
-    gradient.addColorStop(1, 'rgba(0,0,0,0)');
-    context.fillStyle = gradient;
-    context.fillRect(-1, -1, 2, 2);
-    context.restore();
-  };
+uniform float uTime;
+uniform float uScale;
+uniform float uOpacity;
+uniform vec3 uTint;
+uniform vec3 uHighlight;
+uniform vec3 uOffset;
 
-  drawCloud(0.18, 0.50, 0.62, 0.66, 'rgba(38,54,119,0.34)');
-  drawCloud(0.34, 0.28, 0.34, 0.44, 'rgba(73,56,142,0.22)');
-  drawCloud(0.67, 0.42, 0.48, 0.58, 'rgba(24,69,120,0.28)');
-  drawCloud(0.82, 0.78, 0.38, 0.40, 'rgba(58,49,128,0.20)');
-  drawCloud(0.53, 0.78, 0.30, 0.30, 'rgba(27,86,109,0.12)');
-
-  const vignette = context.createRadialGradient(
-    width * 0.5, height * 0.5, height * 0.08,
-    width * 0.5, height * 0.5, width * 0.72
-  );
-  vignette.addColorStop(0, 'rgba(0,0,0,0)');
-  vignette.addColorStop(1, 'rgba(1,3,10,0.68)');
-  context.fillStyle = vignette;
-  context.fillRect(0, 0, width, height);
-
-  const texture = new THREE.CanvasTexture(surface);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.mapping = THREE.UVMapping;
-  texture.needsUpdate = true;
-  return texture;
+float hash31(vec3 p) {
+  p = fract(p * 0.1031);
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
 }
 
+float noise3(vec3 p) {
+  vec3 cell = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float n000 = hash31(cell);
+  float n100 = hash31(cell + vec3(1.0, 0.0, 0.0));
+  float n010 = hash31(cell + vec3(0.0, 1.0, 0.0));
+  float n110 = hash31(cell + vec3(1.0, 1.0, 0.0));
+  float n001 = hash31(cell + vec3(0.0, 0.0, 1.0));
+  float n101 = hash31(cell + vec3(1.0, 0.0, 1.0));
+  float n011 = hash31(cell + vec3(0.0, 1.0, 1.0));
+  float n111 = hash31(cell + vec3(1.0, 1.0, 1.0));
+  float x00 = mix(n000, n100, f.x);
+  float x10 = mix(n010, n110, f.x);
+  float x01 = mix(n001, n101, f.x);
+  float x11 = mix(n011, n111, f.x);
+  return mix(mix(x00, x10, f.y), mix(x01, x11, f.y), f.z);
+}
 
-function createNebulaLayerTexture(seed, palette) {
-  const width = 1024;
-  const height = 512;
-  const surface = document.createElement('canvas');
-  surface.width = width;
-  surface.height = height;
-  const context = surface.getContext('2d');
-  let randomState = seed >>> 0;
-  const random = () => {
-    randomState = (randomState * 1664525 + 1013904223) >>> 0;
-    return randomState / 0x100000000;
-  };
-
-  const drawCloud = (x, y, radiusX, radiusY, color) => {
-    // Repeat clouds across the horizontal seam so the sphere wraps cleanly.
-    for (const offset of [-1, 0, 1]) {
-      context.save();
-      context.globalCompositeOperation = 'screen';
-      context.translate(x * width + offset * width, y * height);
-      context.scale(radiusX * width, radiusY * height);
-      const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 1);
-      gradient.addColorStop(0, color);
-      gradient.addColorStop(0.48, color);
-      gradient.addColorStop(1, 'rgba(0,0,0,0)');
-      context.fillStyle = gradient;
-      context.fillRect(-1, -1, 2, 2);
-      context.restore();
-    }
-  };
-
-  for (let index = 0; index < 11; index += 1) {
-    drawCloud(
-      random(),
-      0.16 + random() * 0.68,
-      0.12 + random() * 0.20,
-      0.16 + random() * 0.25,
-      palette[index % palette.length]
-    );
+float fbm(vec3 p) {
+  float value = 0.0;
+  float amplitude = 0.52;
+  for (int octave = 0; octave < 5; octave++) {
+    value += noise3(p) * amplitude;
+    p = p * 2.02 + vec3(17.17, 9.23, 13.87);
+    amplitude *= 0.5;
   }
-
-  const texture = new THREE.CanvasTexture(surface);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.needsUpdate = true;
-  return texture;
+  return value;
 }
 
+void main() {
+  vec3 direction = normalize(vDirection + uOffset * 0.0001);
+  float time = uTime * 0.018;
+  vec3 point = direction * uScale + uOffset;
+  float warp = fbm(point * 0.72 + vec3(time * 0.65, -time * 0.42, time * 0.28));
+  point += vec3(warp - 0.5, 0.5 - warp, warp - 0.5) * 1.55;
+  float broad = fbm(point + vec3(time, -time * 0.68, time * 0.43));
+  float detail = fbm(point * 2.18 + vec3(-time * 0.48, time * 0.72, time * 0.31));
+  float density = smoothstep(0.39, 0.68, broad * 0.74 + detail * 0.26);
+  float filaments = smoothstep(0.57, 0.82, detail) * density;
+  float alpha = clamp((density * 0.68 + filaments * 0.32) * uOpacity, 0.0, 0.82);
+  vec3 colour = mix(uTint, uHighlight, smoothstep(0.40, 0.78, detail));
+  colour *= 0.70 + density * 0.68;
+  gl_FragColor = vec4(colour, alpha);
+}
+`;
+
+function createProceduralNebulaShell({ radius, scale, opacity, tint, highlight, offset, drift, name, renderOrder, lowPowerDevice }) {
+  const uniforms = {
+    uTime: { value: 0 },
+    uScale: { value: scale },
+    uOpacity: { value: opacity },
+    uTint: { value: new THREE.Color(tint) },
+    uHighlight: { value: new THREE.Color(highlight) },
+    uOffset: { value: new THREE.Vector3(...offset) }
+  };
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: NEBULA_VERTEX_SHADER,
+    fragmentShader: NEBULA_FRAGMENT_SHADER,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    side: THREE.BackSide,
+    depthWrite: false,
+    depthTest: true,
+    toneMapped: false
+  });
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(radius, lowPowerDevice ? 32 : 56, lowPowerDevice ? 20 : 36),
+    material
+  );
+  mesh.name = name;
+  mesh.userData.drift = drift;
+  mesh.renderOrder = renderOrder;
+  mesh.frustumCulled = false;
+  return mesh;
+}
 function createStarSpriteTexture() {
   const surface = document.createElement('canvas');
   surface.width = 64;
@@ -250,75 +258,29 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
   const bodyMeshes = new Map();
   const bodyMaterials = new Map();
   const textures = new Map();
-  const backgroundTexture = createNebulaBackgroundTexture();
-  textures.set('nebula-background', backgroundTexture);
+  const skyRoot = new THREE.Group();
+  skyRoot.name = 'Camera-responsive deep-space environment';
+  skyRoot.rotation.order = 'YXZ';
+  scene.add(skyRoot);
+  scene.background = new THREE.Color(0x02040b);
 
-  // The camera lives inside this inward-facing sphere. The texture is the distant
-  // sky; separate star layers below provide real depth and subtle parallax.
-  const backgroundMaterial = new THREE.MeshBasicMaterial({
-    map: backgroundTexture,
-    color: 0x7f89ad,
-    transparent: true,
-    opacity: 0.30,
-    side: THREE.BackSide,
-    depthWrite: false,
-    toneMapped: false
-  });
-  const backgroundSphere = new THREE.Mesh(
-    new THREE.SphereGeometry(BACKGROUND_RADIUS, 64, 48),
-    backgroundMaterial
-  );
-  backgroundSphere.name = 'Spherical deep-space backdrop';
-  backgroundSphere.frustumCulled = false;
-  backgroundSphere.renderOrder = -100;
-  scene.add(backgroundSphere);
-  scene.background = new THREE.Color(0x030611);
-
-  // Separate translucent shells create visible depth between the distant sky
-  // and the foreground stars instead of relying on a single panoramic image.
+  // GPU-shaded animated nebula shells. Their different radii create
+  // camera-movement parallax without using a flat background image.
   const nebulaLayers = [];
-  const addNebulaLayer = ({ radius, opacity, seed, palette, drift, name, order }) => {
-    const texture = createNebulaLayerTexture(seed, palette);
-    textures.set(name, texture);
-    const material = new THREE.MeshBasicMaterial({
-      map: texture,
-      transparent: true,
-      opacity,
-      blending: THREE.AdditiveBlending,
-      side: THREE.BackSide,
-      depthWrite: false,
-      toneMapped: false
-    });
-    const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(radius, 48, 32),
-      material
-    );
-    mesh.name = name;
-    mesh.userData.drift = drift;
-    mesh.renderOrder = order;
-    mesh.frustumCulled = false;
-    scene.add(mesh);
-    nebulaLayers.push(mesh);
-  };
-
-  addNebulaLayer({
-    radius: 760, opacity: 0.48, seed: 0x314159,
-    palette: [
-      'rgba(57,91,202,0.34)',
-      'rgba(119,64,190,0.30)',
-      'rgba(32,145,185,0.24)'
-    ],
-    drift: 0.00024, name: 'Outer violet-blue nebula shell', order: -80
+  const outerNebula = createProceduralNebulaShell({
+    radius: 620, scale: 2.7, opacity: 0.78,
+    tint: 0x172d78, highlight: 0x6546a8,
+    offset: [2.1, 0.7, 3.4], drift: 0.00020,
+    name: 'Outer procedural violet nebula', renderOrder: -20, lowPowerDevice
   });
-  addNebulaLayer({
-    radius: 440, opacity: 0.42, seed: 0x271828,
-    palette: [
-      'rgba(37,135,190,0.30)',
-      'rgba(91,67,190,0.32)',
-      'rgba(37,164,153,0.20)'
-    ],
-    drift: -0.00038, name: 'Inner cyan-violet nebula shell', order: -70
+  const innerNebula = createProceduralNebulaShell({
+    radius: 310, scale: 4.1, opacity: 0.64,
+    tint: 0x075b78, highlight: 0x4b3d9c,
+    offset: [7.2, 1.8, 4.6], drift: -0.00034,
+    name: 'Inner procedural cyan nebula', renderOrder: -10, lowPowerDevice
   });
+  skyRoot.add(outerNebula, innerNebula);
+  nebulaLayers.push(outerNebula, innerNebula);
 
   const starSpriteTexture = createStarSpriteTexture();
   textures.set('star-sprite', starSpriteTexture);
@@ -349,26 +311,6 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
   systemRoot.add(sunlight);
 
   const textureLoader = new THREE.TextureLoader();
-
-  // Resolve the root-level image through Vite so it is included in production builds.
-  // Keep the generated nebula active until the bundled image has loaded successfully.
-  textureLoader.load(
-    new URL('../../bg.jpg', import.meta.url).href,
-    (imageTexture) => {
-      imageTexture.colorSpace = THREE.SRGBColorSpace;
-      imageTexture.mapping = THREE.UVMapping;
-      imageTexture.needsUpdate = true;
-      const generatedBackground = textures.get('nebula-background');
-      textures.set('nebula-background', imageTexture);
-      backgroundMaterial.map = imageTexture;
-      backgroundMaterial.needsUpdate = true;
-      generatedBackground?.dispose();
-    },
-    undefined,
-    () => {
-      // The bundled bg.jpg is optional; keep the generated nebula if it cannot load.
-    }
-  );
   const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), lowPowerDevice ? 2 : 4);
 
   function loadTexture(body) {
@@ -557,11 +499,11 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     labelElements.set(body.id, label);
   }
 
-  const defaultStarCount = lowPowerDevice ? 320 : 560;
+  const defaultStarCount = lowPowerDevice ? 360 : 760;
 
   function buildStarField(count) {
     if (starField) {
-      scene.remove(starField);
+      skyRoot.remove(starField);
       starField.traverse((object) => {
         object.geometry?.dispose();
         if (Array.isArray(object.material)) {
@@ -574,21 +516,21 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
 
     const layers = [
       {
-        fraction: 0.32, minRadius: 210, maxRadius: 330,
-        size: lowPowerDevice ? 2.8 : 3.2, color: 0xaecbff,
-        opacity: 0.94, seed: 0x1a2b3c, drift: 0.0038,
-        name: 'Near star layer'
+        fraction: 0.36, minRadius: 118, maxRadius: 178,
+        size: lowPowerDevice ? 3.8 : 4.4, color: 0xb6d4ff,
+        opacity: 0.96, seed: 0x1a2b3c, drift: 0.0038,
+        name: 'Foreground parallax stars'
       },
       {
-        fraction: 0.34, minRadius: 360, maxRadius: 520,
-        size: lowPowerDevice ? 3.0 : 3.5, color: 0xe3eaff,
-        opacity: 0.82, seed: 0x4d5e6f, drift: 0.0021,
+        fraction: 0.34, minRadius: 205, maxRadius: 315,
+        size: lowPowerDevice ? 3.0 : 3.6, color: 0xe7edff,
+        opacity: 0.84, seed: 0x4d5e6f, drift: 0.0021,
         name: 'Mid-distance star layer'
       },
       {
-        fraction: 0.34, minRadius: 560, maxRadius: 860,
-        size: lowPowerDevice ? 3.3 : 3.9, color: 0x9ddfff,
-        opacity: 0.72, seed: 0x7a8b9c, drift: 0.0010,
+        fraction: 0.30, minRadius: 350, maxRadius: 520,
+        size: lowPowerDevice ? 2.5 : 3.0, color: 0x91dfff,
+        opacity: 0.76, seed: 0x7a8b9c, drift: 0.0010,
         name: 'Far star layer'
       }
     ];
@@ -633,7 +575,7 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
       starField.add(points);
     });
 
-    scene.add(starField);
+    skyRoot.add(starField);
   }
   buildStarField(defaultStarCount);
 
@@ -728,6 +670,9 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
   function updateSystemTransform(deltaTime) {
     systemRoot.rotation.y = state.yaw;
     systemRoot.rotation.x = state.pitch;
+    // Dragging rotates the complete view, not only the planets.
+    skyRoot.rotation.y = state.yaw;
+    skyRoot.rotation.x = state.pitch;
     systemRoot.scale.setScalar(state.zoom);
     bodyWorldPosition(state.centerOn, focusPoint);
     focusPoint.applyEuler(systemRoot.rotation).multiplyScalar(state.zoom).negate();
@@ -841,7 +786,7 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     sphereGeometry.dispose();
     sphereGeometry = nextGeometry;
     for (const atmosphere of atmosphereMeshes) atmosphere.visible = !enabled;
-    buildStarField(enabled ? 110 : defaultStarCount);
+    buildStarField(enabled ? 140 : defaultStarCount);
     if (enabled) clearTrails();
     resize();
   }
@@ -874,18 +819,18 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     updateBodyPositions(motionDelta);
     updateSystemTransform(deltaTime);
     updateCamera(deltaTime);
-    if (state.running) {
-      for (const layer of nebulaLayers) {
+    // Keep the deep-space environment gently alive even when orbital motion is paused.
+    for (const layer of nebulaLayers) {
+      layer.material.uniforms.uTime.value += deltaTime;
+      const drift = layer.userData.drift || 0;
+      layer.rotation.y += deltaTime * drift;
+      layer.rotation.x += deltaTime * drift * 0.28;
+    }
+    if (starField) {
+      for (const layer of starField.children) {
         const drift = layer.userData.drift || 0;
         layer.rotation.y += deltaTime * drift;
-        layer.rotation.x += deltaTime * drift * 0.28;
-      }
-      if (starField) {
-        for (const layer of starField.children) {
-          const drift = layer.userData.drift || 0;
-          layer.rotation.y += deltaTime * drift;
-          layer.rotation.x += deltaTime * drift * 0.22;
-        }
+        layer.rotation.x += deltaTime * drift * 0.22;
       }
     }
     updateTrails(now);

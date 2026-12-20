@@ -3,6 +3,7 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
   const $ = (id) => document.getElementById(id);
   const sidebar = $('sidebar');
   const sidebarToggle = $('sidebarToggle');
+  const mobileQuery = window.matchMedia('(max-width: 820px)');
   const pause = $('pause');
   const timeScale = $('timeScale');
   const scaleValue = $('scaleValue');
@@ -27,9 +28,14 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
 
   const updateSidebarState = () => {
     const expanded = !sidebar.classList.contains('is-collapsed');
+    // On desktop, a closed panel is removed from layout completely. On mobile,
+    // keep it mounted as an off-canvas drawer above the scene.
+    sidebar.hidden = !expanded && !mobileQuery.matches;
     sidebarToggle.setAttribute('aria-expanded', String(expanded));
     sidebarToggle.setAttribute('aria-label', expanded ? 'Collapse controls' : 'Open controls');
+    sidebarToggle.title = expanded ? 'Collapse controls (H)' : 'Open controls (H)';
     sidebarToggle.querySelector('span').textContent = expanded ? '☰' : '☰';
+    window.dispatchEvent(new Event('resize'));
   };
 
   const toggleSidebar = () => {
@@ -37,7 +43,6 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
     updateSidebarState();
   };
 
-  const mobileQuery = window.matchMedia('(max-width: 820px)');
   const applyResponsiveSidebar = () => {
     sidebar.classList.toggle('is-collapsed', mobileQuery.matches);
     updateSidebarState();

@@ -8,7 +8,7 @@
     <title>Neon System — Solar System Visualizer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   </head>
   <body>
     <main id="app">
@@ -16,8 +16,8 @@
         <header class="sidebar-header">
           <div class="brand-mark" aria-hidden="true">AR</div>
           <div class="brand-copy">
-            <h1>Solar System</h1>
-            <p>Interactive visualizer <span>by A. Rakesh</span></p>
+            <h1>NEON SYSTEM</h1>
+            <p>Solar System Explorer <span>by A. Rakesh</span></p>
           </div>
         </header>
 
@@ -121,9 +121,18 @@
 
       <section id="scene" aria-label="Interactive Solar System scene">
         <canvas id="canvas" tabindex="0" aria-label="Animated Solar System. Drag to rotate, scroll to zoom, and select a planet to explore."></canvas>
-        <button id="sidebarToggle" class="sidebar-toggle" type="button" aria-label="Toggle controls" aria-controls="sidebar" aria-expanded="true">
+        <button id="sidebarToggle" class="sidebar-toggle" type="button" aria-label="Toggle controls" aria-controls="sidebar" aria-expanded="true" title="Collapse controls (H)">
           <span aria-hidden="true">☰</span>
         </button>
+        <div class="scene-status" aria-label="Scene rendering status">
+          <span class="scene-status-light" aria-hidden="true"></span>
+          <span class="scene-status-copy">ORBITAL SIMULATION</span>
+          <span class="scene-status-divider" aria-hidden="true"></span>
+          <span class="scene-renderer-label">
+            <span class="webgl-label">WEBGL / 3D</span>
+            <span class="canvas-label">2D COMPATIBILITY</span>
+          </span>
+        </div>
         <div id="tooltip" role="status" aria-live="polite"></div>
         <aside id="explorationHud" class="exploration-hud" aria-label="Planet exploration" aria-live="polite" aria-hidden="true" hidden>
           <header class="exploration-header">
