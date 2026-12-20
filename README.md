@@ -8,7 +8,10 @@ A cinematic, interactive Solar System visualizer built with Vite and Three.js.
 - Planetary orbit paths positioned from NASA's published mean Sun distances in AU
 - Eccentric elliptical paths and orbital inclinations for a more realistic layout
 - Average distance labels and a distance reference panel in AU and kilometres
-- Full System and Inner System camera views; both preserve the same linear AU coordinates
+- Full System, Inner System and Extended System camera views; all preserve the same linear AU coordinates
+- Main asteroid belt sampled between 2.2–3.3 AU and Kuiper Belt samples between 30–50 AU, with a separate scattered-disk sample extending toward 1,000 AU
+- Approximate heliosphere boundaries, Voyager 1 and 2 position snapshots, a conceptual Oort Cloud and a Proxima Centauri distance reference
+- A camera-driven scale journey that travels through real AU coordinates from the planetary region to interstellar space, without logarithmic remapping
 - Fresnel-rim atmospheric shells for Venus, Earth, Mars, Uranus and Neptune
 - A drifting procedural cloud layer over Earth, layered Saturn ring bands, Jupiter's Great Red Spot and Mars polar cap accents
 - Planetary physical-property profiles: equatorial diameter, mass, gravity and mean density
@@ -36,6 +39,11 @@ A cinematic, interactive Solar System visualizer built with Vite and Three.js.
 ### Sources
 
 - NASA, [Planet Compare — Orbit Distance](https://solarsystem.nasa.gov/planet-compare/)
+- NASA, [Asteroid Facts — Main Belt](https://science.nasa.gov/solar-system/asteroids/facts/)
+- NASA, [Kuiper Belt Facts](https://science.nasa.gov/solar-system/kuiper-belt/facts/)
+- NASA, [Components of the Heliosphere](https://science.nasa.gov/learn/heat/resource/components-of-the-heliosphere/)
+- NASA, [Oort Cloud Facts](https://science.nasa.gov/solar-system/oort-cloud/facts/)
+- NASA, [Voyager Mission Status and Locations](https://science.nasa.gov/specials/apps/voyager-vital-signs/table/)
 - NASA JPL, [Planetary Physical Parameters](https://ssd.jpl.nasa.gov/planets/phys_par.html)
 - NASA NSSDC, [Planetary Fact Sheet — Metric](https://nssdc.gsfc.nasa.gov/planetary/factsheet/)
 - NASA NSSDC, [Planetary Fact Sheet Notes — mean distance and semi-major axis](https://nssdc.gsfc.nasa.gov/planetary/factsheet/planetfact_ratio_notes.html)
@@ -68,15 +76,19 @@ public/
   textures/
 src/
   core/
+    deep-space.js
     math.js
     renderer.js
     renderer-2d.js
   data/
+    deep-space.js
     solar-system.js
   services/
     audio.js
   ui/
     controls.js
+    deep-space-journey.js
+    exploration-hud.js
     planet-modal.js
   main.js
   style.css
@@ -110,6 +122,17 @@ Texture and audio files are served from `public/textures/` and `public/audio/`. 
 - The HUD reuses the current scene, meshes, materials and textures. It does not create another WebGL scene or add a post-processing pipeline.
 - The Canvas 2D compatibility renderer supports the same basic exploration flow.
 
+
+## Extended Solar System and interstellar scale journey
+
+- Planet and small-body orbital positions use one linear AU-to-scene conversion. The Extended System view frames the main Kuiper Belt through 55 AU without changing any planetary coordinates.
+- The main asteroid belt is sampled between 2.2 and 3.3 AU. Its points and named asteroid markers are enlarged for legibility; the particle sample is illustrative, static and not a census or date-specific ephemeris.
+- The Kuiper Belt is shown as a thick disk from about 30 to 50 AU. A separate, sparse scattered-disk sample extends toward 1,000 AU.
+- The termination shock (~90 AU) and heliopause (~120 AU) are approximate conceptual surfaces. The heliosphere is asymmetric and changes with direction and solar conditions; the wireframe is not a surveyed spherical wall.
+- Voyager 1 and Voyager 2 positions use the NASA mission-status snapshot dated 20 December 2026. Their heliocentric distances are the reference values; plotted directions are schematic and the spacecraft models are enlarged.
+- The Oort Cloud is an estimated, roughly spherical comet reservoir, not a directly mapped surface. The visualization illustrates a possible range of 2,000–100,000 AU and does not claim a known particle density.
+- Proxima Centauri is included as a distance reference at approximately 4.24 light-years. The star marker is enlarged and is not a size model.
+- The camera journey changes only the camera target and distance. It does not compress or logarithmically remap the AU coordinates. Spacecraft and debris markers are enlarged for legibility. Small-body sample points are static illustrations rather than simulated rigid-ring motion.
 
 ## Automated verification
 

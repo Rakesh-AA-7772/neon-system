@@ -19,6 +19,14 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
   const exploreButton = $('exploreFocusBtn');
   const fullSystemView = $('fullSystemView');
   const innerSystemView = $('innerSystemView');
+  const extendedSystemView = $('extendedSystemView');
+  const deepSpaceToggles = [
+    ['showAsteroidBelt', 'asteroid-belt'],
+    ['showKuiperBelt', 'kuiper-belt'],
+    ['showHeliosphere', 'heliosphere'],
+    ['showOortCloud', 'oort-cloud'],
+    ['showVoyagers', 'voyagers']
+  ].map(([id, layerId]) => ({ input: $(id), layerId }));
 
   const syncZoom = (value) => {
     zoom.value = String(value);
@@ -65,13 +73,17 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
   const onExploreSelected = () => onExplore?.(centerOn.value);
   const onPerformanceChange = () => renderer.setPerformanceMode(performanceMode.checked);
   const syncViewMode = (mode) => {
-    const fullSelected = mode === 'full';
-    fullSystemView.setAttribute('aria-pressed', String(fullSelected));
-    innerSystemView.setAttribute('aria-pressed', String(!fullSelected));
-    fullSystemView.classList.toggle('button-primary', fullSelected);
-    fullSystemView.classList.toggle('button-secondary', !fullSelected);
-    innerSystemView.classList.toggle('button-primary', !fullSelected);
-    innerSystemView.classList.toggle('button-secondary', fullSelected);
+    const buttons = [
+      [fullSystemView, 'full'],
+      [innerSystemView, 'inner'],
+      [extendedSystemView, 'extended']
+    ];
+    for (const [button, buttonMode] of buttons) {
+      const selected = mode === buttonMode;
+      button.setAttribute('aria-pressed', String(selected));
+      button.classList.toggle('button-primary', selected);
+      button.classList.toggle('button-secondary', !selected);
+    }
   };
   const onFullSystemView = () => {
     renderer.setViewMode?.('full');
@@ -81,6 +93,15 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
     renderer.setViewMode?.('inner');
     syncViewMode('inner');
   };
+  const onExtendedSystemView = () => {
+    renderer.setViewMode?.('extended');
+    syncViewMode('extended');
+  };
+  const layerListeners = deepSpaceToggles.map(({ input, layerId }) => {
+    const handler = () => renderer.setDeepSpaceLayer?.(layerId, input.checked);
+    input.addEventListener('change', handler);
+    return { input, handler };
+  });
 
   const onReset = () => {
     renderer.reset();
@@ -94,6 +115,10 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
     showLabels.checked = true;
     centerOn.value = 'sun';
     performanceMode.checked = false;
+    for (const { input, layerId } of deepSpaceToggles) {
+      input.checked = true;
+      renderer.setDeepSpaceLayer?.(layerId, true);
+    }
     syncViewMode('full');
     syncZoom(1);
   };
@@ -127,6 +152,7 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
   exploreButton.addEventListener('click', onExploreSelected);
   fullSystemView.addEventListener('click', onFullSystemView);
   innerSystemView.addEventListener('click', onInnerSystemView);
+  extendedSystemView.addEventListener('click', onExtendedSystemView);
   window.addEventListener('keydown', onKeyDown);
   applyResponsiveSidebar();
   onTimeScaleInput();
@@ -149,6 +175,8 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
       exploreButton.removeEventListener('click', onExploreSelected);
       fullSystemView.removeEventListener('click', onFullSystemView);
       innerSystemView.removeEventListener('click', onInnerSystemView);
+      extendedSystemView.removeEventListener('click', onExtendedSystemView);
+      for (const { input, handler } of layerListeners) input.removeEventListener('change', handler);
       window.removeEventListener('keydown', onKeyDown);
     }
   };

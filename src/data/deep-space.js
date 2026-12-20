@@ -1,0 +1,171 @@
+/**
+ * Deep-space reference zones for NEON System.
+ * All spatial positions and boundaries use real AU coordinates.
+ * Oort Cloud and heliosphere surfaces are scientific concepts/approximations.
+ *
+ * Sources:
+ * NASA asteroid belt: https://science.nasa.gov/solar-system/asteroids/facts/
+ * NASA Kuiper Belt: https://science.nasa.gov/solar-system/kuiper-belt/facts/
+ * NASA heliosphere: https://science.nasa.gov/learn/heat/resource/components-of-the-heliosphere/
+ * NASA Oort Cloud: https://science.nasa.gov/solar-system/oort-cloud/facts/
+ * NASA Voyager status: https://science.nasa.gov/specials/apps/voyager-vital-signs/table/
+ */
+export const MODEL_UNITS_PER_AU = 1.15;
+export const AU_KM = 149_597_870.7;
+export const AU_LIGHT_SECONDS = 499.004783836;
+
+export const DEEP_SPACE_RANGES = Object.freeze({
+  asteroidBelt: Object.freeze({ innerAU: 2.2, outerAU: 3.3 }),
+  kuiperBelt: Object.freeze({ innerAU: 30, outerAU: 50 }),
+  scatteredDisk: Object.freeze({ innerAU: 50, outerAU: 1000 }),
+  terminationShockAU: 90,
+  heliopauseAU: 120,
+  oortInnerAU: 2000,
+  oortOuterAU: 100000,
+  proximaCentauriLightYears: 4.24
+});
+
+const DEG = Math.PI / 180;
+const voyager1DistanceAU = 172.68504013;
+const voyager2DistanceAU = 144.77002245;
+const voyager1Latitude = 35 * DEG;
+const voyager2Latitude = -48 * DEG;
+const voyager1Direction = [
+  Math.cos(voyager1Latitude) * Math.cos(14 * DEG),
+  Math.sin(voyager1Latitude),
+  Math.cos(voyager1Latitude) * Math.sin(14 * DEG)
+];
+const voyager2Direction = [
+  Math.cos(voyager2Latitude) * Math.cos(-28 * DEG),
+  Math.sin(voyager2Latitude),
+  Math.cos(voyager2Latitude) * Math.sin(-28 * DEG)
+];
+
+export const DEEP_SPACE_STOPS = Object.freeze([
+  Object.freeze({
+    id: 'solar-neighborhood',
+    name: 'Planetary system',
+    category: 'STARTING POINT',
+    distanceAU: 0,
+    distanceText: '0–30.1 AU · planetary zone',
+    lightTimeText: 'Earth receives sunlight in about 8 min 19 s',
+    focusAU: [0, 0, 0],
+    cameraDistanceAU: 39,
+    visibleExtentAU: 35,
+    description: 'Begin at the Sun and travel outward through the eight planets. The same linear AU coordinates used by the planetary model remain active throughout this expedition.',
+    scienceNote: 'The planets are not drawn at literal diameter-to-orbit scale. Their orbital locations remain linear in AU; body and spacecraft markers are enlarged for visibility.',
+    nasaUrl: 'https://science.nasa.gov/solar-system/'
+  }),
+  Object.freeze({
+    id: 'asteroid-belt',
+    name: 'Main asteroid belt',
+    category: 'ROCKY DEBRIS REGION',
+    distanceAU: 2.75,
+    distanceText: '2.2–3.3 AU · mean region',
+    lightTimeText: 'Sunlight takes about 23 minutes to reach the belt centre',
+    focusAU: [2.75, 0, 0],
+    cameraDistanceAU: 2.35,
+    visibleExtentAU: 4.5,
+    description: 'A broad, sparse population of rocky and metallic bodies between Mars and Jupiter. Most known asteroids occupy this region, but the belt is not a dense wall of rocks.',
+    scienceNote: 'The belt particles are a visual sample, not every asteroid. Their displayed sizes and spacing are enlarged; the belt boundaries are plotted at their real AU distances.',
+    nasaUrl: 'https://science.nasa.gov/solar-system/asteroids/facts/'
+  }),
+  Object.freeze({
+    id: 'kuiper-belt',
+    name: 'Kuiper Belt',
+    category: 'TRANS-NEPTUNIAN REGION',
+    distanceAU: 40,
+    distanceText: '30–50 AU · main belt',
+    lightTimeText: 'Sunlight takes about 5 hours 33 minutes to reach 40 AU',
+    focusAU: [40, 0, 0],
+    cameraDistanceAU: 19,
+    visibleExtentAU: 65,
+    description: 'A thick, doughnut-shaped region beyond Neptune containing icy remnants from the Solar System’s formation. Pluto and many other small worlds orbit here.',
+    scienceNote: 'The main Kuiper Belt occupies roughly 30–50 AU. The scattered disk extends much farther, in some cases toward 1,000 AU; it is a distinct population.',
+    nasaUrl: 'https://science.nasa.gov/solar-system/kuiper-belt/facts/'
+  }),
+  Object.freeze({
+    id: 'termination-shock',
+    name: 'Termination shock',
+    category: 'HELIOSPHERE BOUNDARY',
+    distanceAU: 90,
+    distanceText: 'About 90 AU · approximate',
+    lightTimeText: 'Sunlight takes about 12 hours 28 minutes to travel 90 AU',
+    focusAU: [90, 0, 0],
+    cameraDistanceAU: 46,
+    visibleExtentAU: 155,
+    description: 'The solar wind slows abruptly as it begins to feel the pressure of the surrounding interstellar medium. This boundary is not a perfect sphere and varies with direction and solar conditions.',
+    scienceNote: 'Shown as an approximate heliospheric surface. NASA mission observations place the termination shock at different distances along the Voyager trajectories.',
+    nasaUrl: 'https://science.nasa.gov/mission/voyager/interstellar-mission/'
+  }),
+  Object.freeze({
+    id: 'heliopause',
+    name: 'Heliopause',
+    category: 'SOLAR WIND BOUNDARY',
+    distanceAU: 120,
+    distanceText: 'About 120 AU · approximate',
+    lightTimeText: 'Sunlight takes about 16 hours 38 minutes to travel 120 AU',
+    focusAU: [120, 0, 0],
+    cameraDistanceAU: 66,
+    visibleExtentAU: 190,
+    description: 'The heliopause marks where the outward pressure of the solar wind is balanced by the surrounding interstellar medium. Beyond it, Voyager probes sample interstellar space.',
+    scienceNote: 'The heliopause is the edge of the solar-wind bubble, not the outer gravitational edge of the Solar System. The Oort Cloud lies much farther out.',
+    nasaUrl: 'https://science.nasa.gov/learn/heat/resource/components-of-the-heliosphere/'
+  }),
+  Object.freeze({
+    id: 'voyager-2',
+    name: 'Voyager 2',
+    category: 'INTERSTELLAR SPACECRAFT',
+    distanceAU: voyager2DistanceAU,
+    distanceText: '144.770 AU from the Sun · NASA snapshot',
+    lightTimeText: 'Sun-to-probe light time is about 20 hours 04 minutes',
+    focusAU: voyager2Direction.map((component) => component * voyager2DistanceAU),
+    cameraDistanceAU: 3.5,
+    visibleExtentAU: 220,
+    description: 'Launched in 1977, Voyager 2 crossed the heliopause in November 2018. It followed a different path from Voyager 1 and is traveling below the planetary orbital plane.',
+    scienceNote: 'Distance snapshot dated 20 December 2026 from NASA’s Voyager mission-status table. The plotted direction is schematic; the heliocentric distance is the measured reference value.',
+    nasaUrl: 'https://science.nasa.gov/mission/voyager/where-are-voyager-1-and-voyager-2-now/'
+  }),
+  Object.freeze({
+    id: 'voyager-1',
+    name: 'Voyager 1',
+    category: 'INTERSTELLAR SPACECRAFT',
+    distanceAU: voyager1DistanceAU,
+    distanceText: '172.685 AU from the Sun · NASA snapshot',
+    lightTimeText: 'Sun-to-probe light time is about 23 hours 56 minutes',
+    focusAU: voyager1Direction.map((component) => component * voyager1DistanceAU),
+    cameraDistanceAU: 3.5,
+    visibleExtentAU: 245,
+    description: 'Voyager 1 crossed the heliopause in August 2012 and is the most distant human-made spacecraft. In November 2026 it reached the one-light-day milestone from Earth.',
+    scienceNote: 'Distance snapshot dated 20 December 2026 from NASA’s Voyager mission-status table. The plotted direction is schematic; the heliocentric distance is the measured reference value.',
+    nasaUrl: 'https://science.nasa.gov/mission/voyager/where-are-voyager-1-and-voyager-2-now/'
+  }),
+  Object.freeze({
+    id: 'oort-cloud',
+    name: 'Oort Cloud',
+    category: 'HYPOTHESIZED COMET RESERVOIR',
+    distanceAU: null,
+    distanceText: 'Estimated range: 2,000–100,000 AU',
+    lightTimeText: 'Light travel time: roughly 11.6 days to 1.58 years',
+    focusAU: [0, 0, 0],
+    cameraDistanceAU: 265000,
+    visibleExtentAU: 115000,
+    description: 'A theorized, roughly spherical reservoir of icy bodies surrounding the planetary system. Its full shape and population have not been directly mapped; it is inferred from the paths of long-period comets.',
+    scienceNote: 'The inner and outer limits are estimates, not sharp walls. NASA describes possible inner edges around 2,000–5,000 AU and outer reaches from around 10,000 up to 100,000 AU.',
+    nasaUrl: 'https://science.nasa.gov/solar-system/oort-cloud/facts/'
+  }),
+  Object.freeze({
+    id: 'proxima-centauri',
+    name: 'Proxima Centauri',
+    category: 'NEAREST STAR SYSTEM',
+    distanceAU: 268000,
+    distanceText: 'About 4.24 light-years · ~268,000 AU',
+    lightTimeText: 'Light takes about 4.24 years to arrive',
+    focusAU: [268000, 0, 0],
+    cameraDistanceAU: 85000,
+    visibleExtentAU: 300000,
+    description: 'Proxima Centauri is the nearest known star beyond the Sun. Its distance gives a final scale reference beyond the estimated outer reach of the Oort Cloud.',
+    scienceNote: 'The star marker is deliberately enlarged and placed along a schematic direction. Its distance is the scientific reference; the rendered marker is not a star-size model.',
+    nasaUrl: 'https://science.nasa.gov/'
+  })
+]);

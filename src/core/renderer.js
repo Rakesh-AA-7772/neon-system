@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import {
   CELESTIAL_BODIES, PLANETS, MOON, formatAU, formatAverageDistance
 } from '../data/solar-system.js';
+import { DEEP_SPACE_STOPS, MODEL_UNITS_PER_AU } from '../data/deep-space.js';
+import { createDeepSpaceSystem } from './deep-space.js';
 import { clamp, MAX_ORBIT_AU, TWO_PI } from './math.js';
 
 const GLOBAL_SPEED = 0.28;
-const MODEL_UNITS_PER_AU = 1.15;
 const MAX_TRAIL_POINTS = 72;
 const ORBIT_SEGMENTS = 144;
 const FOCUS_CAMERA_FACTOR = 0.72;
@@ -310,7 +311,9 @@ function bodyDistanceLine(body) {
  * Shares sphere geometry, avoids shadows/post-processing, builds orbit buffers
  * once, and scales detail/resolution/frame rate down in Performance Mode.
  */
-export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomChange, onExploreChange }) {
+export function createSolarSystemRenderer({
+  canvas, tooltip, onSelect, onZoomChange, onExploreChange, onJourneyChange
+}) {
   const host = canvas.parentElement;
   const hardwareThreads = navigator.hardwareConcurrency || 4;
   const smallScreen = window.matchMedia?.('(max-width: 820px)').matches ?? false;
@@ -333,6 +336,8 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
   const systemRoot = new THREE.Group();
   systemRoot.rotation.order = 'YXZ';
   scene.add(systemRoot);
+  const deepSpaceSystem = createDeepSpaceSystem({ lowPowerDevice });
+  systemRoot.add(deepSpaceSystem.root);
 
   const state = {
     running: true, timeScale: 1, zoom: 1, targetZoom: 1,
@@ -341,7 +346,9 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     showLabels: true, performanceMode: false, explorationId: null, viewMode: 'full',
     exploreYaw: 0, targetExploreYaw: 0,
     explorePitch: 0.28, targetExplorePitch: 0.28,
-    exploreZoom: 1, targetExploreZoom: 1
+    exploreZoom: 1, targetExploreZoom: 1,
+    journeyStopId: null, journeyZoom: 1, targetJourneyZoom: 1,
+    journeyReturning: false
   };
   let savedOverview = null;
 
@@ -583,6 +590,7 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     const line = new THREE.LineLoop(geometry, orbitMaterial);
     line.name = `${body.name} orbit (${formatAU(body.distAU)} AU)`;
+    line.userData.bodyId = body.id;
     line.frustumCulled = false;
     systemRoot.add(line);
     orbitLines.push(line);
@@ -701,15 +709,17 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     const framedPlanets = PLANETS.filter((body) =>
       body.kind === 'planet' && (state.viewMode !== 'inner' || body.distAU <= 2)
     );
-    const furthestAphelionAU = Math.max(...framedPlanets.map((body) =>
-      body.distAU * (1 + (body.orbitalEccentricity || 0))
-    ));
+    const furthestAphelionAU = state.viewMode === 'extended'
+      ? 55
+      : Math.max(...framedPlanets.map((body) =>
+        body.distAU * (1 + (body.orbitalEccentricity || 0))
+      ));
     const limitingHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5))
       * Math.min(1, aspect);
-    const padding = state.viewMode === 'inner' ? 1.22 : 1.10;
+    const padding = state.viewMode === 'inner' ? 1.22 : state.viewMode === 'extended' ? 1.14 : 1.10;
     const fitDistance = (furthestAphelionAU * MODEL_UNITS_PER_AU * padding)
       / Math.max(0.05, limitingHalfFov);
-    return Math.max(state.viewMode === 'inner' ? 7.5 : 40, fitDistance);
+    return Math.max(state.viewMode === 'inner' ? 7.5 : state.viewMode === 'extended' ? 78 : 40, fitDistance);
   }
 
   function resize() {
@@ -724,14 +734,25 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     // Frame complete planetary ellipses through Neptune's aphelion; the inner view
     // keeps the same AU scale and simply frames Mercury through Mars.
     baseCameraDistance = getBaseCameraDistance();
-    camera.far = Math.max(
-      MIN_BACKGROUND_FAR,
-      baseCameraDistance + MAX_ORBIT_AU * MODEL_UNITS_PER_AU * 10 + 120
-    );
+    const activeJourneyStop = DEEP_SPACE_STOPS.find((stop) => stop.id === state.journeyStopId);
+    if (activeJourneyStop || state.journeyReturning) {
+      const destinationAU = activeJourneyStop
+        ? activeJourneyStop.cameraDistanceAU / Math.sqrt(Math.max(0.5, state.journeyZoom))
+        : currentCameraDistance / MODEL_UNITS_PER_AU;
+      const extentAU = activeJourneyStop ? activeJourneyStop.visibleExtentAU : 0;
+      camera.near = Math.max(0.05, Math.min(destinationAU, currentCameraDistance / MODEL_UNITS_PER_AU) * MODEL_UNITS_PER_AU * 0.00001);
+      camera.far = Math.max(MIN_BACKGROUND_FAR, (destinationAU + extentAU) * MODEL_UNITS_PER_AU * 1.7, currentCameraDistance * 1.7);
+      targetCameraDistance = activeJourneyStop
+        ? destinationAU * MODEL_UNITS_PER_AU
+        : baseCameraDistance * (state.centerOn === 'sun' ? 1 : FOCUS_CAMERA_FACTOR);
+    } else {
+      camera.near = 0.1;
+      camera.far = Math.max(MIN_BACKGROUND_FAR, baseCameraDistance + MAX_ORBIT_AU * MODEL_UNITS_PER_AU * 10 + 120, currentCameraDistance * 1.25);
+      targetCameraDistance = state.explorationId
+        ? getExplorationCameraDistance(state.explorationId) / Math.sqrt(state.exploreZoom)
+        : baseCameraDistance * (state.centerOn === 'sun' ? 1 : FOCUS_CAMERA_FACTOR);
+    }
     camera.updateProjectionMatrix();
-    targetCameraDistance = state.explorationId
-      ? getExplorationCameraDistance(state.explorationId) / Math.sqrt(state.exploreZoom)
-      : baseCameraDistance * (state.centerOn === 'sun' ? 1 : FOCUS_CAMERA_FACTOR);
     const pixelRatio = state.performanceMode
       ? 1
       : Math.min(window.devicePixelRatio || 1, lowPowerDevice ? 1.25 : 1.5);
@@ -782,9 +803,13 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     state.exploreYaw += (state.targetExploreYaw - state.exploreYaw) * easing;
     state.explorePitch += (state.targetExplorePitch - state.explorePitch) * easing;
     state.exploreZoom += (state.targetExploreZoom - state.exploreZoom) * (1 - Math.exp(-deltaTime * 7));
-    const destination = state.explorationId
-      ? getExplorationCameraDistance(state.explorationId) / Math.sqrt(Math.max(0.5, state.exploreZoom))
-      : targetCameraDistance;
+    state.journeyZoom += (state.targetJourneyZoom - state.journeyZoom) * (1 - Math.exp(-deltaTime * 6));
+    const journeyStop = DEEP_SPACE_STOPS.find((stop) => stop.id === state.journeyStopId);
+    const destination = journeyStop
+      ? (journeyStop.cameraDistanceAU / Math.sqrt(Math.max(0.5, state.journeyZoom))) * MODEL_UNITS_PER_AU
+      : state.explorationId
+        ? getExplorationCameraDistance(state.explorationId) / Math.sqrt(state.exploreZoom)
+        : targetCameraDistance;
     currentCameraDistance += (destination - currentCameraDistance) * easing;
     if (state.explorationId) {
       const pitch = state.explorePitch;
@@ -800,15 +825,22 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     camera.lookAt(0, 0, 0);
   }
 
-  function updateSystemTransform(deltaTime) {
+    function updateSystemTransform(deltaTime) {
     systemRoot.rotation.y = state.yaw;
     systemRoot.rotation.x = state.pitch;
     // Dragging rotates the complete view, not only the planets.
     skyRoot.rotation.y = state.yaw;
     skyRoot.rotation.x = state.pitch;
-    systemRoot.scale.setScalar(state.zoom);
-    bodyWorldPosition(state.centerOn, focusPoint);
-    focusPoint.applyEuler(systemRoot.rotation).multiplyScalar(state.zoom).negate();
+    const journeyStop = DEEP_SPACE_STOPS.find((stop) => stop.id === state.journeyStopId);
+    if (journeyStop) {
+      systemRoot.scale.setScalar(1);
+      focusPoint.set(journeyStop.focusAU[0] * MODEL_UNITS_PER_AU, journeyStop.focusAU[1] * MODEL_UNITS_PER_AU, journeyStop.focusAU[2] * MODEL_UNITS_PER_AU);
+    } else {
+      systemRoot.scale.setScalar(state.zoom);
+      bodyWorldPosition(state.centerOn, focusPoint);
+      focusPoint.multiplyScalar(state.zoom);
+    }
+    focusPoint.applyEuler(systemRoot.rotation).negate();
     const easing = 1 - Math.exp(-deltaTime * 4.5);
     systemRoot.position.lerp(focusPoint, easing);
   }
@@ -844,7 +876,7 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
 
   function updateLabels() {
     labelsLayer.hidden = !state.showLabels;
-    if (!state.showLabels) {
+    if (!state.showLabels || state.journeyStopId) {
       for (const label of labelElements.values()) label.hidden = true;
       labelPositions.clear();
       return;
@@ -887,7 +919,7 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
   }
 
   function updateTrails(now) {
-    if (state.explorationId || !state.showTrails || now - lastTrailTime < (state.performanceMode ? 150 : 90)) return;
+    if (state.explorationId || state.journeyStopId || !state.showTrails || now - lastTrailTime < (state.performanceMode ? 150 : 90)) return;
     lastTrailTime = now;
     for (const [id, trail] of trails) {
       const group = bodyGroups.get(id);
@@ -952,6 +984,19 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     updateBodyPositions(motionDelta);
     updateSystemTransform(deltaTime);
     updateCamera(deltaTime);
+    if (state.journeyStopId) {
+      const adaptiveNear = Math.max(0.05, currentCameraDistance * 0.001);
+      if (Math.abs(adaptiveNear - camera.near) > Math.max(0.02, camera.near * 0.06)) {
+        camera.near = adaptiveNear;
+        camera.updateProjectionMatrix();
+      }
+    }
+    skyRoot.position.copy(camera.position);
+    deepSpaceSystem.update(deltaTime);
+    if (state.journeyReturning && currentCameraDistance <= targetCameraDistance * 1.10) {
+      state.journeyReturning = false;
+      resize();
+    }
     // Keep the deep-space environment gently alive even when orbital motion is paused.
     for (const layer of nebulaLayers) {
       layer.material.uniforms.uTime.value += deltaTime;
@@ -1024,7 +1069,10 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
 
   function onWheel(event) {
     event.preventDefault();
-    if (state.explorationId) {
+    if (state.journeyStopId) {
+      state.targetJourneyZoom = clamp(state.targetJourneyZoom * (1 - event.deltaY * 0.0011), 0.5, 10);
+      onZoomChange?.(state.targetJourneyZoom);
+    } else if (state.explorationId) {
       state.targetExploreZoom = clamp(state.targetExploreZoom * (1 - event.deltaY * 0.0011), 0.5, 10);
       onZoomChange?.(state.targetExploreZoom);
     } else {
@@ -1040,6 +1088,33 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
 
   function onVisibilityChange() {
     previousFrameTime = performance.now();
+  }
+
+  function updateOrbitVisibility() {
+    const stop = DEEP_SPACE_STOPS.find((candidate) => candidate.id === state.journeyStopId);
+    for (const line of orbitLines) {
+      const bodyId = line.userData.bodyId;
+      line.visible = state.showOrbits && !state.explorationId && (!stop ||
+        stop.id === 'solar-neighborhood' ||
+        (stop.id === 'asteroid-belt' && ['mars', 'jupiter'].includes(bodyId)) ||
+        (stop.id === 'kuiper-belt' && bodyId === 'neptune'));
+    }
+  }
+
+  function setJourneyStop(stopId) {
+    const stop = DEEP_SPACE_STOPS.find((candidate) => candidate.id === stopId);
+    if (!stop || !state.journeyStopId) return false;
+    state.journeyStopId = stopId;
+    state.journeyZoom = 1;
+    state.targetJourneyZoom = 1;
+    targetCameraDistance = stop.cameraDistanceAU * MODEL_UNITS_PER_AU;
+    resize();
+    clearTrails();
+    updateLabels();
+    updateOrbitVisibility();
+    onJourneyChange?.(stopId);
+    onZoomChange?.(1);
+    return true;
   }
 
   const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
@@ -1062,14 +1137,82 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
 
   return {
     setPaused(paused) { state.running = !paused; },
+    enterJourney(stopId = 'solar-neighborhood') {
+      const stop = DEEP_SPACE_STOPS.find((candidate) => candidate.id === stopId);
+      if (!stop) return false;
+      if (state.journeyStopId) return setJourneyStop(stopId);
+      if (state.explorationId) this.exitExplore();
+      savedOverview = {
+        centerOn: state.centerOn,
+        yaw: state.yaw, targetYaw: state.targetYaw,
+        pitch: state.pitch, targetPitch: state.targetPitch,
+        zoom: state.zoom, targetZoom: state.targetZoom,
+        viewMode: state.viewMode
+      };
+      state.journeyStopId = stopId;
+      state.journeyReturning = false;
+      state.journeyZoom = 1;
+      state.targetJourneyZoom = 1;
+      state.centerOn = 'sun';
+      state.zoom = 1;
+      state.targetZoom = 1;
+      targetCameraDistance = stop.cameraDistanceAU * MODEL_UNITS_PER_AU;
+      clearTrails();
+      updateLabels();
+      updateOrbitVisibility();
+      resize();
+      onJourneyChange?.(stopId);
+      onZoomChange?.(1);
+      return true;
+    },
+    setJourneyStop,
+    exitJourney() {
+      if (!state.journeyStopId) return false;
+      state.journeyStopId = null;
+      state.journeyReturning = true;
+      state.journeyZoom = 1;
+      state.targetJourneyZoom = 1;
+      if (savedOverview) {
+        state.centerOn = savedOverview.centerOn;
+        state.yaw = savedOverview.yaw;
+        state.targetYaw = savedOverview.targetYaw;
+        state.pitch = savedOverview.pitch;
+        state.targetPitch = savedOverview.targetPitch;
+        state.zoom = savedOverview.zoom;
+        state.targetZoom = savedOverview.targetZoom;
+        state.viewMode = savedOverview.viewMode;
+      } else {
+        state.centerOn = 'sun';
+        state.zoom = 1;
+        state.targetZoom = 1;
+      }
+      savedOverview = null;
+      baseCameraDistance = getBaseCameraDistance();
+      targetCameraDistance = baseCameraDistance * (state.centerOn === 'sun' ? 1 : FOCUS_CAMERA_FACTOR);
+      resize();
+      clearTrails();
+      updateLabels();
+      updateOrbitVisibility();
+      onJourneyChange?.(null);
+      onZoomChange?.(state.targetZoom);
+      return true;
+    },
+    setDeepSpaceLayer(layerId, visible) {
+      return deepSpaceSystem.setLayerVisible(layerId, visible);
+    },
     setTimeScale(value) { state.timeScale = clamp(Number(value), 0, 8); },
     setZoom(value) {
       const next = clamp(Number(value), 0.5, 10);
-      if (state.explorationId) state.targetExploreZoom = next;
+      if (state.journeyStopId) state.targetJourneyZoom = next;
+      else if (state.explorationId) state.targetExploreZoom = next;
       else state.targetZoom = next;
     },
     setViewMode(mode) {
-      if (mode !== 'full' && mode !== 'inner') return false;
+      if (!['full', 'inner', 'extended'].includes(mode)) return false;
+      if (state.journeyStopId) {
+        this.exitJourney();
+        state.journeyReturning = false;
+      }
       state.viewMode = mode;
       baseCameraDistance = getBaseCameraDistance();
       if (!state.explorationId) {
@@ -1080,11 +1223,12 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
         clearTrails();
         onZoomChange?.(1);
       }
+      resize();
       return true;
     },
     setShowOrbits(enabled) {
       state.showOrbits = Boolean(enabled);
-      for (const line of orbitLines) line.visible = state.showOrbits && !state.explorationId;
+      updateOrbitVisibility();
     },
     setShowTrails(enabled) {
       state.showTrails = Boolean(enabled);
@@ -1092,6 +1236,10 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     },
     enterExplore(id) {
       if (!bodyGroups.has(id)) return false;
+      if (state.journeyStopId) {
+        this.exitJourney();
+        state.journeyReturning = false;
+      }
       if (!state.explorationId) {
         savedOverview = {
           centerOn: state.centerOn,
@@ -1111,7 +1259,8 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
       state.zoom = 1;
       state.targetZoom = 1;
       targetCameraDistance = getExplorationCameraDistance(id);
-      for (const line of orbitLines) line.visible = false;
+      resize();
+      updateOrbitVisibility();
       clearTrails();
       updateLabels();
       onExploreChange?.(id);
@@ -1136,7 +1285,7 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
       }
       savedOverview = null;
       targetCameraDistance = baseCameraDistance * (state.centerOn === 'sun' ? 1 : FOCUS_CAMERA_FACTOR);
-      for (const line of orbitLines) line.visible = state.showOrbits;
+      updateOrbitVisibility();
       clearTrails();
       updateLabels();
       onExploreChange?.(null);
@@ -1149,12 +1298,17 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     },
     setCenterOn(id) {
       if (!bodyGroups.has(id)) return;
+      if (state.journeyStopId) {
+        this.exitJourney();
+        state.journeyReturning = false;
+      }
       if (state.explorationId) {
         this.enterExplore(id);
         return;
       }
       state.centerOn = id;
       targetCameraDistance = baseCameraDistance * (id === 'sun' ? 1 : FOCUS_CAMERA_FACTOR);
+      resize();
     },
     setPerformanceMode(enabled) {
       const value = Boolean(enabled);
@@ -1173,6 +1327,10 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
       state.targetPitch = -0.30;
       state.centerOn = 'sun';
       state.explorationId = null;
+      state.journeyStopId = null;
+      state.journeyReturning = false;
+      state.journeyZoom = 1;
+      state.targetJourneyZoom = 1;
       state.exploreZoom = 1;
       state.targetExploreZoom = 1;
       state.exploreYaw = 0;
@@ -1192,8 +1350,14 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
         changePerformanceMode(false);
       }
       for (const line of orbitLines) line.visible = true;
+      for (const layerId of ['asteroid-belt', 'kuiper-belt', 'heliosphere', 'oort-cloud', 'voyagers']) {
+        deepSpaceSystem.setLayerVisible(layerId, true);
+      }
       clearTrails();
+      updateOrbitVisibility();
       updateLabels();
+      onJourneyChange?.(null);
+      resize();
     },
     saveImage() {
       const size = renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -1274,6 +1438,7 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
       for (const geometry of geometries) geometry.dispose();
       for (const material of materials) material.dispose();
       for (const texture of textures.values()) texture.dispose();
+      deepSpaceSystem.dispose();
       renderer.dispose();
     }
   };

@@ -102,7 +102,9 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
 
   function getViewRangeAU() {
     if (state.explorationId) return MAX_ORBIT_AU;
-    return state.viewMode === 'inner' ? 2.2 : MAX_ORBIT_AU;
+    if (state.viewMode === 'inner') return 2.2;
+    if (state.viewMode === 'extended') return 55;
+    return MAX_ORBIT_AU;
   }
 
   function getWorldScale() {
@@ -431,7 +433,7 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
     setTimeScale(value) { state.timeScale = Number(value); },
     setZoom(value) { state.targetZoom = clamp(Number(value), 0.5, 10); },
     setViewMode(mode) {
-      if (mode !== 'full' && mode !== 'inner') return false;
+      if (!['full', 'inner', 'extended'].includes(mode)) return false;
       state.viewMode = mode;
       if (!state.explorationId) {
         state.centerOn = 'sun';

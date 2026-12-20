@@ -5,6 +5,7 @@ import { setupAudio } from './services/audio.js';
 import { bindControls } from './ui/controls.js';
 import { createPlanetModal } from './ui/planet-modal.js';
 import { createExplorationHud } from './ui/exploration-hud.js';
+import { createDeepSpaceJourney } from './ui/deep-space-journey.js';
 
 let canvas = document.getElementById('canvas');
 const tooltip = document.getElementById('tooltip');
@@ -12,6 +13,7 @@ const zoomInput = document.getElementById('zoom');
 const zoomValue = document.getElementById('zoomValue');
 const planetModal = createPlanetModal();
 let explorationHud = null;
+let journeyHud = null;
 let renderer = null;
 
 const rendererOptions = {
@@ -22,6 +24,7 @@ const rendererOptions = {
     const focusSelect = document.getElementById('centerOn');
     if (focusSelect) focusSelect.value = bodyId || 'sun';
   },
+  onJourneyChange: (stopId) => journeyHud?.setActive(stopId),
   onZoomChange: (value) => {
     zoomInput.value = String(value);
     zoomValue.textContent = Number(value).toFixed(2);
@@ -41,6 +44,13 @@ try {
 }
 
 explorationHud = createExplorationHud({ renderer, onOpenDetails: (bodyId) => planetModal.open(bodyId) });
+journeyHud = createDeepSpaceJourney({ renderer });
+if (document.documentElement.dataset.renderer === 'canvas') {
+  const notice = document.getElementById('deepSpaceNotice');
+  if (notice) notice.textContent = 'The 3D outer-system layers and scale journey require WebGL on this device.';
+  document.getElementById('journeyStart').disabled = true;
+  document.querySelectorAll('[data-deep-space-toggle]').forEach((input) => { input.disabled = true; });
+}
 const controls = bindControls(renderer, { onExplore: (bodyId) => explorationHud.open(bodyId) });
 const destroyAudio = setupAudio({
   audio: document.getElementById('bgAudio'),
@@ -54,6 +64,7 @@ window.addEventListener('pagehide', () => {
   controls.destroy();
   renderer.destroy();
   explorationHud?.destroy();
+  journeyHud?.destroy();
   planetModal.destroy();
   destroyAudio();
 }, { once: true });

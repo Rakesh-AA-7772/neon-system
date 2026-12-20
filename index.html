@@ -39,11 +39,12 @@
 
           <div class="range-control view-mode-control">
             <div class="range-heading"><span>Orbit view</span><output>Linear AU</output></div>
-            <div class="button-row">
-              <button id="fullSystemView" class="button button-primary" type="button" aria-pressed="true">Full System</button>
-              <button id="innerSystemView" class="button button-secondary" type="button" aria-pressed="false">Inner System</button>
+            <div class="button-row view-mode-buttons">
+              <button id="fullSystemView" class="button button-primary" type="button" aria-pressed="true">Full</button>
+              <button id="innerSystemView" class="button button-secondary" type="button" aria-pressed="false">Inner</button>
+              <button id="extendedSystemView" class="button button-secondary" type="button" aria-pressed="false">Extended</button>
             </div>
-            <p class="helper-text">Both views keep the same linear AU distances. Inner System zooms into Mercury–Mars; the outer planets are outside the frame.</p>
+            <p class="helper-text">All views preserve linear AU positions. Extended frames the main Kuiper Belt through 55 AU; more distant regions are explored separately.</p>
           </div>
 
           <div class="switch-grid">
@@ -99,6 +100,22 @@
           </details>
         </section>
 
+        <section class="panel deep-space-panel" aria-label="Outer Solar System layers">
+          <div class="panel-heading"><span>BEYOND NEPTUNE</span><span class="panel-dot" aria-hidden="true"></span></div>
+          <p class="deep-space-intro">Reveal the small-body populations, solar-wind boundary and the two Voyager spacecraft.</p>
+          <button id="journeyStart" class="button button-primary deep-space-launch" type="button">
+            <span>Begin interstellar journey</span><span aria-hidden="true">↗</span>
+          </button>
+          <div class="deep-space-switches">
+            <label class="switch-row" for="showAsteroidBelt"><input id="showAsteroidBelt" data-deep-space-toggle type="checkbox" checked /><span>Main asteroid belt · 2.2–3.3 AU</span></label>
+            <label class="switch-row" for="showKuiperBelt"><input id="showKuiperBelt" data-deep-space-toggle type="checkbox" checked /><span>Kuiper Belt + scattered disk</span></label>
+            <label class="switch-row" for="showHeliosphere"><input id="showHeliosphere" data-deep-space-toggle type="checkbox" checked /><span>Heliosphere boundaries</span></label>
+            <label class="switch-row" for="showOortCloud"><input id="showOortCloud" data-deep-space-toggle type="checkbox" checked /><span>Oort Cloud concept</span></label>
+            <label class="switch-row" for="showVoyagers"><input id="showVoyagers" data-deep-space-toggle type="checkbox" checked /><span>Voyager 1 + Voyager 2</span></label>
+          </div>
+          <p id="deepSpaceNotice" class="helper-text">AU distances remain linear. Particle and spacecraft markers are enlarged; the Oort Cloud and heliosphere surfaces are conceptual.</p>
+        </section>
+
         <section class="panel audio-panel" aria-label="Audio controls">
           <div class="panel-heading"><span>AMBIENCE</span><span class="audio-indicator" aria-hidden="true"></span></div>
           <label class="sr-only" for="audioSelect">Choose background music</label>
@@ -134,6 +151,42 @@
           </span>
         </div>
         <div id="tooltip" role="status" aria-live="polite"></div>
+        <aside id="journeyHud" class="journey-hud" aria-label="Interstellar scale journey" aria-live="polite" aria-hidden="true" hidden>
+          <header class="journey-header">
+            <div>
+              <span class="eyebrow">NEON / DEEP SPACE NAVIGATION</span>
+              <p id="journeyStepCount" class="journey-step-count">STOP 01 / 09</p>
+            </div>
+            <button id="journeyClose" class="icon-button" type="button" aria-label="Exit scale journey">×</button>
+          </header>
+          <div class="journey-progress-track"><span id="journeyProgressFill"></span></div>
+          <p id="journeyCategory" class="journey-category">STARTING POINT</p>
+          <h2 id="journeyTitle">Planetary system</h2>
+          <p id="journeyDescription" class="journey-description"></p>
+          <div class="journey-stats">
+            <div><span>Heliocentric distance</span><strong id="journeyDistance">0–30.1 AU</strong></div>
+            <div><span>Sun-to-probe / source light time</span><strong id="journeyLightTime">—</strong></div>
+          </div>
+          <label class="journey-select-label" for="journeyStopSelect">Travel destination</label>
+          <select id="journeyStopSelect" class="journey-stop-select">
+            <option value="solar-neighborhood">Planetary system</option>
+            <option value="asteroid-belt">Main asteroid belt · 2.2–3.3 AU</option>
+            <option value="kuiper-belt">Kuiper Belt · 30–50 AU</option>
+            <option value="termination-shock">Termination shock · ~90 AU</option>
+            <option value="heliopause">Heliopause · ~120 AU</option>
+            <option value="voyager-2">Voyager 2 · 144.770 AU</option>
+            <option value="voyager-1">Voyager 1 · 172.685 AU</option>
+            <option value="oort-cloud">Oort Cloud · estimated 2,000–100,000 AU</option>
+            <option value="proxima-centauri">Proxima Centauri · 4.24 light-years</option>
+          </select>
+          <p id="journeyScienceNote" class="journey-science-note"></p>
+          <div class="journey-actions">
+            <button id="journeyPrevious" class="button button-secondary" type="button">← Previous</button>
+            <button id="journeyNext" class="button button-primary" type="button">Next destination →</button>
+          </div>
+          <a id="journeyNasaLink" class="journey-source-link" href="https://science.nasa.gov/solar-system/" target="_blank" rel="noopener noreferrer">NASA science reference ↗</a>
+          <p class="journey-hint">Drag to rotate · Scroll to zoom · Esc to return to the previous view.</p>
+        </aside>
         <aside id="explorationHud" class="exploration-hud" aria-label="Planet exploration" aria-live="polite" aria-hidden="true" hidden>
           <header class="exploration-header">
             <span class="eyebrow">DEEP SPACE EXPLORER</span>
