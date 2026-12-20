@@ -403,6 +403,9 @@ export function createSolarSystemRenderer({
   let baseCameraDistance = 100, currentCameraDistance = 100, targetCameraDistance = 100;
   let frameCount = 0, previousFrameTime = performance.now(), lastTrailTime = 0;
   let dragging = false, pointerStart = null, pointerMoved = false, suppressClick = false;
+  const activePointers = new Map();
+  let pinchDistance = 0;
+  let pinchGesture = false;
   let destroyed = false;
 
   scene.add(new THREE.HemisphereLight(0xb5c5ef, 0x111629, 0.48));
@@ -1032,21 +1035,81 @@ export function createSolarSystemRenderer({
     renderer.render(scene, camera);
   }
 
+  function getTouchPointers() {
+    return [...activePointers.values()].filter((pointer) => pointer.pointerType === 'touch');
+  }
+
+  function applyGestureZoom(factor) {
+    if (!Number.isFinite(factor) || factor <= 0) return;
+    if (state.journeyStopId) {
+      state.targetJourneyZoom = clamp(state.targetJourneyZoom * factor, 0.5, 10);
+      onZoomChange?.(state.targetJourneyZoom);
+    } else if (state.explorationId) {
+      state.targetExploreZoom = clamp(state.targetExploreZoom * factor, 0.5, 10);
+      onZoomChange?.(state.targetExploreZoom);
+    } else {
+      state.targetZoom = clamp(state.targetZoom * factor, 0.5, 10);
+      onZoomChange?.(state.targetZoom);
+    }
+  }
+
+  function getPinchDistance(points) {
+    if (points.length < 2) return 0;
+    return Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+  }
+
   function onPointerDown(event) {
     if (event.button !== undefined && event.button !== 0) return;
+    activePointers.set(event.pointerId, {
+      x: event.clientX, y: event.clientY, pointerType: event.pointerType
+    });
+    canvas.setPointerCapture?.(event.pointerId);
+
+    const touches = getTouchPointers();
+    if (touches.length >= 2) {
+      dragging = false;
+      pointerStart = null;
+      pinchDistance = getPinchDistance(touches);
+      pinchGesture = true;
+      pointerMoved = true;
+      return;
+    }
+
     dragging = true;
     pointerMoved = false;
+    pinchGesture = false;
     pointerStart = { x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY };
-    canvas.setPointerCapture?.(event.pointerId);
     canvas.style.cursor = 'grabbing';
   }
 
   function onPointerMove(event) {
-    if (dragging && pointerStart) {
+    const active = activePointers.get(event.pointerId);
+    if (active) {
+      active.x = event.clientX;
+      active.y = event.clientY;
+    }
+
+    const touches = getTouchPointers();
+    if (event.pointerType === 'touch' && touches.length >= 2) {
+      const nextDistance = getPinchDistance(touches);
+      if (pinchDistance > 0 && nextDistance > 0) {
+        applyGestureZoom(nextDistance / pinchDistance);
+      }
+      pinchDistance = nextDistance;
+      pinchGesture = true;
+      pointerMoved = true;
+      suppressClick = true;
+      return;
+    }
+
+    if (dragging && pointerStart && (event.pointerType !== 'touch' || touches.length === 1)) {
       const dx = event.clientX - pointerStart.lastX;
       const dy = event.clientY - pointerStart.lastY;
       if (Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 4) pointerMoved = true;
-      if (state.explorationId) {
+      if (state.journeyStopId) {
+        state.targetJourneyYaw += dx * 0.0048;
+        state.targetJourneyPitch = clamp(state.targetJourneyPitch + dy * 0.0048, -Math.PI / 2 + 0.12, Math.PI / 2 - 0.12);
+      } else if (state.explorationId) {
         state.targetExploreYaw += dx * 0.0048;
         state.targetExplorePitch = clamp(state.targetExplorePitch + dy * 0.0048, -Math.PI / 2 + 0.12, Math.PI / 2 - 0.12);
       } else {
@@ -1057,16 +1120,33 @@ export function createSolarSystemRenderer({
       pointerStart.lastY = event.clientY;
       return;
     }
-    const bodyId = pickBody(event.clientX, event.clientY);
-    canvas.style.cursor = bodyId ? 'pointer' : 'grab';
-    setTooltip(bodyId, event.clientX, event.clientY);
+    if (event.pointerType !== 'touch') {
+      const bodyId = pickBody(event.clientX, event.clientY);
+      canvas.style.cursor = bodyId ? 'pointer' : 'grab';
+      setTooltip(bodyId, event.clientX, event.clientY);
+    }
   }
 
-  function finishPointer() {
-    if (!dragging) return;
-    dragging = false;
-    suppressClick = pointerMoved;
-    pointerStart = null;
+  function finishPointer(event) {
+    if (event?.pointerId !== undefined) activePointers.delete(event.pointerId);
+    const touches = getTouchPointers();
+    if (touches.length >= 2) {
+      pinchDistance = getPinchDistance(touches);
+      dragging = false;
+      pointerStart = null;
+      return;
+    }
+    if (pinchGesture) {
+      dragging = false;
+      pointerStart = null;
+      pinchDistance = 0;
+      suppressClick = true;
+    } else if (dragging) {
+      dragging = false;
+      suppressClick = pointerMoved;
+      pointerStart = null;
+    }
+    if (!touches.length) pinchGesture = false;
     canvas.style.cursor = 'grab';
   }
 
@@ -1135,6 +1215,7 @@ export function createSolarSystemRenderer({
   resizeObserver?.observe(host);
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', onVisibilityChange);
+  canvas.style.touchAction = 'none';
   canvas.addEventListener('pointerdown', onPointerDown);
   canvas.addEventListener('pointermove', onPointerMove);
   canvas.addEventListener('pointerup', finishPointer);
@@ -1442,6 +1523,7 @@ export function createSolarSystemRenderer({
       canvas.removeEventListener('click', onClick);
       canvas.removeEventListener('wheel', onWheel);
       canvas.removeEventListener('pointerleave', onPointerLeave);
+      activePointers.clear();
       labelsLayer.remove();
 
       const geometries = new Set();
