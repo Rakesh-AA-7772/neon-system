@@ -95,7 +95,7 @@
               <div class="distance-row"><span>Uranus <small>19.189115 AU</small></span><strong>2,870,658,186 km</strong></div>
               <div class="distance-row"><span>Neptune <small>30.069844 AU</small></span><strong>4,498,396,441 km</strong></div>
             </div>
-            <p class="distance-footnote">Both views use the same linear AU scale and fit complete planetary orbits. Planet diameters are enlarged for visibility; the Moon's displayed separation is also enlarged.</p>
+            <p class="distance-footnote">Both views preserve linear AU distances. Planet display radii use a compressed visual mapping; measured diameters are shown in each profile. The Moon's displayed separation is enlarged.</p>
           </details>
         </section>
 
@@ -147,13 +147,18 @@
             <div><span>Orbital period</span><strong id="explorationPeriod">1.00 Earth years</strong></div>
             <div><span>Axial tilt</span><strong id="explorationTilt">23.44°</strong></div>
             <div><span>Rotation period</span><strong id="explorationRotation">23.93 hours</strong></div>
+            <div><span>Equatorial diameter</span><strong id="explorationDiameter">12,742 km</strong></div>
+            <div><span>Mass</span><strong id="explorationMass">1 Earth mass</strong></div>
+            <div><span>Equatorial gravity</span><strong id="explorationGravity">9.81 m/s²</strong></div>
+            <div><span id="explorationLightTimeLabel">Sunlight travel time</span><strong id="explorationLightTime">8.32 minutes</strong></div>
           </div>
+          <p class="exploration-scale-note">Orbital distances use a linear AU scale. Body display sizes are compressed for visibility; measured diameters are shown here.</p>
           <div class="exploration-actions">
             <button id="explorationPrevious" class="button button-secondary" type="button">← Previous</button>
             <button id="explorationDetails" class="button button-primary" type="button">Planet facts</button>
             <button id="explorationNext" class="button button-secondary" type="button">Next →</button>
           </div>
-          <p class="exploration-hint">Select another visible world to travel there, or press Esc to return.</p>
+          <p class="exploration-hint">Drag to orbit the camera · Scroll to move closer · ← / → to visit another world · Esc to return.</p>
           <button id="explorationReturn" class="exploration-return" type="button">↗ Return to full Solar System</button>
         </aside>
         <div class="camera-hint">DRAG TO ROTATE <span>•</span> SCROLL TO ZOOM <span>•</span> DISTANCES IN AU</div>

@@ -121,6 +121,94 @@ void main() {
 }
 `;
 
+const ATMOSPHERE_VERTEX_SHADER = `
+varying vec3 vNormalView;
+varying vec3 vViewDirection;
+void main() {
+  vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
+  vNormalView = normalize(normalMatrix * normal);
+  vViewDirection = normalize(-viewPosition.xyz);
+  gl_Position = projectionMatrix * viewPosition;
+}
+`;
+const ATMOSPHERE_FRAGMENT_SHADER = `
+precision highp float;
+uniform vec3 uColor;
+uniform float uOpacity;
+varying vec3 vNormalView;
+varying vec3 vViewDirection;
+void main() {
+  float facing = max(dot(normalize(vNormalView), normalize(vViewDirection)), 0.0);
+  float rim = pow(1.0 - facing, 2.25);
+  gl_FragColor = vec4(uColor, clamp(rim * uOpacity, 0.0, 0.55));
+}
+`;
+const CLOUD_VERTEX_SHADER = `
+varying vec3 vCloudDirection;
+void main() {
+  vCloudDirection = normalize(position);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+const CLOUD_FRAGMENT_SHADER = `
+precision highp float;
+varying vec3 vCloudDirection;
+uniform float uTime;
+float hash31(vec3 p) {
+  p = fract(p * 0.1031);
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+float noise3(vec3 p) {
+  vec3 cell = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = mix(hash31(cell), hash31(cell + vec3(1.0,0.0,0.0)), f.x);
+  float b = mix(hash31(cell + vec3(0.0,1.0,0.0)), hash31(cell + vec3(1.0,1.0,0.0)), f.x);
+  float c = mix(hash31(cell + vec3(0.0,0.0,1.0)), hash31(cell + vec3(1.0,0.0,1.0)), f.x);
+  float d = mix(hash31(cell + vec3(0.0,1.0,1.0)), hash31(cell + vec3(1.0,1.0,1.0)), f.x);
+  return mix(mix(a,b,f.y), mix(c,d,f.y), f.z);
+}
+float fbm(vec3 p) {
+  float value = 0.0;
+  float amplitude = 0.55;
+  for (int i = 0; i < 4; i++) {
+    value += noise3(p) * amplitude;
+    p = p * 2.03 + vec3(11.7, 4.2, 8.9);
+    amplitude *= 0.5;
+  }
+  return value;
+}
+void main() {
+  vec3 p = normalize(vCloudDirection) * 5.4 + vec3(uTime * 0.014, 0.0, -uTime * 0.005);
+  float broad = fbm(p);
+  float detail = fbm(p * 1.85 + vec3(4.7, 9.1, 2.3));
+  float cloud = smoothstep(0.49, 0.60, broad * 0.72 + detail * 0.28);
+  gl_FragColor = vec4(vec3(0.91, 0.95, 1.0), cloud * 0.26);
+}
+`;
+const SATURN_RING_VERTEX_SHADER = `
+varying float vRingRadius;
+void main() {
+  vRingRadius = length(position.xy);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+const SATURN_RING_FRAGMENT_SHADER = `
+precision highp float;
+varying float vRingRadius;
+void main() {
+  float radial = clamp((vRingRadius - 1.24) / 0.92, 0.0, 1.0);
+  float fineBands = 0.50 + 0.20 * sin(radial * 410.0) + 0.12 * sin(radial * 1040.0) + 0.06 * sin(radial * 2130.0);
+  float broadBands = 0.78 + 0.22 * sin(radial * 48.0 + 0.7);
+  float cassiniGap = 1.0 - 0.94 * (1.0 - smoothstep(0.004, 0.026, abs(radial - 0.66)));
+  float innerGap = 1.0 - 0.68 * (1.0 - smoothstep(0.002, 0.012, abs(radial - 0.24)));
+  float density = clamp(fineBands * broadBands * cassiniGap * innerGap, 0.06, 0.95);
+  vec3 colour = mix(vec3(0.30, 0.25, 0.18), vec3(0.86, 0.76, 0.58), density);
+  gl_FragColor = vec4(colour, mix(0.16, 0.86, density));
+}
+`;
+
 function createProceduralNebulaShell({ radius, scale, opacity, tint, highlight, offset, drift, name, renderOrder, lowPowerDevice }) {
   const uniforms = {
     uTime: { value: 0 },
@@ -250,8 +338,12 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     running: true, timeScale: 1, zoom: 1, targetZoom: 1,
     yaw: -0.12, pitch: -0.30, targetYaw: -0.12, targetPitch: -0.30,
     centerOn: 'sun', showOrbits: true, showTrails: false,
-    showLabels: true, performanceMode: false, explorationId: null, viewMode: 'full'
+    showLabels: true, performanceMode: false, explorationId: null, viewMode: 'full',
+    exploreYaw: 0, targetExploreYaw: 0,
+    explorePitch: 0.28, targetExplorePitch: 0.28,
+    exploreZoom: 1, targetExploreZoom: 1
   };
+  let savedOverview = null;
 
   const angles = Object.fromEntries(CELESTIAL_BODIES.map((body) => [body.id, Math.random() * TWO_PI]));
   const bodyGroups = new Map();
@@ -286,6 +378,7 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
   textures.set('star-sprite', starSpriteTexture);
   const sphereMeshes = [];
   const atmosphereMeshes = [];
+  let earthCloudLayer = null;
   const interactiveMeshes = [];
   const labelElements = new Map();
   const labelPositions = new Map();
@@ -303,11 +396,11 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
   let dragging = false, pointerStart = null, pointerMoved = false, suppressClick = false;
   let destroyed = false;
 
-  scene.add(new THREE.HemisphereLight(0xb5c5ef, 0x111629, 1.12));
-  const fillLight = new THREE.DirectionalLight(0x9eb7ff, 0.42);
+  scene.add(new THREE.HemisphereLight(0xb5c5ef, 0x111629, 0.48));
+  const fillLight = new THREE.DirectionalLight(0x9eb7ff, 0.16);
   fillLight.position.set(-18, 24, 32);
   scene.add(fillLight);
-  const sunlight = new THREE.PointLight(0xffe0b3, 82, 0, 2);
+  const sunlight = new THREE.PointLight(0xffe0b3, 96, 0, 2);
   systemRoot.add(sunlight);
 
   const textureLoader = new THREE.TextureLoader();
@@ -336,18 +429,38 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
 
   function addAtmosphere(body, parent) {
     if (!body.atmosphereColor) return;
-    const material = new THREE.MeshBasicMaterial({
-      color: body.atmosphereColor, transparent: true,
-      opacity: body.atmosphereOpacity || 0.14, side: THREE.BackSide,
-      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+    const material = new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color(body.atmosphereColor) },
+        uOpacity: { value: body.atmosphereOpacity || 0.14 }
+      },
+      vertexShader: ATMOSPHERE_VERTEX_SHADER,
+      fragmentShader: ATMOSPHERE_FRAGMENT_SHADER,
+      transparent: true, blending: THREE.AdditiveBlending,
+      side: THREE.FrontSide, depthWrite: false, toneMapped: false
     });
     const shell = new THREE.Mesh(sphereGeometry, material);
-    shell.scale.setScalar(1.10);
+    shell.scale.setScalar(1.075);
     shell.renderOrder = 2;
-    shell.name = `${body.name} atmosphere`;
+    shell.name = `${body.name} limb atmosphere`;
     parent.add(shell);
     sphereMeshes.push(shell);
     atmosphereMeshes.push(shell);
+  }
+  function addEarthCloudLayer(mesh) {
+    const material = new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 } },
+      vertexShader: CLOUD_VERTEX_SHADER,
+      fragmentShader: CLOUD_FRAGMENT_SHADER,
+      transparent: true, depthWrite: false,
+      side: THREE.FrontSide, toneMapped: false
+    });
+    earthCloudLayer = new THREE.Mesh(sphereGeometry, material);
+    earthCloudLayer.scale.setScalar(1.014);
+    earthCloudLayer.renderOrder = 1;
+    earthCloudLayer.name = 'Animated procedural Earth cloud layer';
+    mesh.add(earthCloudLayer);
+    sphereMeshes.push(earthCloudLayer);
   }
 
   function addJupiterDetails(mesh) {
@@ -418,12 +531,15 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     interactiveMeshes.push(mesh);
 
     if (body.id === 'saturn') {
+      const ringMaterial = new THREE.ShaderMaterial({
+        vertexShader: SATURN_RING_VERTEX_SHADER,
+        fragmentShader: SATURN_RING_FRAGMENT_SHADER,
+        transparent: true, side: THREE.DoubleSide,
+        depthWrite: false, toneMapped: false
+      });
       const rings = new THREE.Mesh(
-        new THREE.RingGeometry(1.24, 2.16, 96),
-        new THREE.MeshBasicMaterial({
-          color: 0xc9b48c, side: THREE.DoubleSide, transparent: true,
-          opacity: 0.76, depthWrite: false, toneMapped: false
-        })
+        new THREE.RingGeometry(1.24, 2.16, lowPowerDevice ? 128 : 192),
+        ringMaterial
       );
       rings.rotation.x = -Math.PI / 2;
       rings.position.y = 0.006;
@@ -433,6 +549,7 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     }
     if (body.id === 'jupiter') addJupiterDetails(mesh);
     if (body.id === 'mars') addMarsPolarCap(mesh);
+    if (body.id === 'earth') addEarthCloudLayer(mesh);
     addAtmosphere(body, mesh);
   }
 
@@ -445,7 +562,7 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false
   }));
   // Keep the corona close to the Sun instead of washing across the inner orbits.
-  sunGlow.scale.set(0.32, 0.32, 1);
+  sunGlow.scale.set(0.58, 0.58, 1);
   sunGlow.renderOrder = 3;
   systemRoot.add(sunGlow);
 
@@ -613,7 +730,7 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     );
     camera.updateProjectionMatrix();
     targetCameraDistance = state.explorationId
-      ? getExplorationCameraDistance(state.explorationId)
+      ? getExplorationCameraDistance(state.explorationId) / Math.sqrt(state.exploreZoom)
       : baseCameraDistance * (state.centerOn === 'sun' ? 1 : FOCUS_CAMERA_FACTOR);
     const pixelRatio = state.performanceMode
       ? 1
@@ -626,7 +743,7 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
 
   function getExplorationCameraDistance(bodyId) {
     const body = CELESTIAL_BODIES.find((candidate) => candidate.id === bodyId);
-    return clamp((body?.visualRadius || 0.1) * 8.5, 0.62, 3.2);
+    return clamp((body?.visualRadius || 0.1) * 7.8, 0.62, 12);
   }
 
   function bodyWorldPosition(id, target = new THREE.Vector3()) {
@@ -662,8 +779,24 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
 
   function updateCamera(deltaTime) {
     const easing = 1 - Math.exp(-deltaTime * 3.3);
-    currentCameraDistance += (targetCameraDistance - currentCameraDistance) * easing;
-    camera.position.set(0, currentCameraDistance * 0.38, currentCameraDistance);
+    state.exploreYaw += (state.targetExploreYaw - state.exploreYaw) * easing;
+    state.explorePitch += (state.targetExplorePitch - state.explorePitch) * easing;
+    state.exploreZoom += (state.targetExploreZoom - state.exploreZoom) * (1 - Math.exp(-deltaTime * 7));
+    const destination = state.explorationId
+      ? getExplorationCameraDistance(state.explorationId) / Math.sqrt(Math.max(0.5, state.exploreZoom))
+      : targetCameraDistance;
+    currentCameraDistance += (destination - currentCameraDistance) * easing;
+    if (state.explorationId) {
+      const pitch = state.explorePitch;
+      const distance = currentCameraDistance;
+      camera.position.set(
+        Math.sin(state.exploreYaw) * Math.cos(pitch) * distance,
+        Math.sin(pitch) * distance,
+        Math.cos(state.exploreYaw) * Math.cos(pitch) * distance
+      );
+    } else {
+      camera.position.set(0, currentCameraDistance * 0.38, currentCameraDistance);
+    }
     camera.lookAt(0, 0, 0);
   }
 
@@ -826,6 +959,10 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
       layer.rotation.y += deltaTime * drift;
       layer.rotation.x += deltaTime * drift * 0.28;
     }
+    if (earthCloudLayer) {
+      earthCloudLayer.material.uniforms.uTime.value += deltaTime;
+      earthCloudLayer.rotation.y += deltaTime * 0.0018;
+    }
     if (starField) {
       for (const layer of starField.children) {
         const drift = layer.userData.drift || 0;
@@ -852,8 +989,13 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
       const dx = event.clientX - pointerStart.lastX;
       const dy = event.clientY - pointerStart.lastY;
       if (Math.hypot(event.clientX - pointerStart.x, event.clientY - pointerStart.y) > 4) pointerMoved = true;
-      state.targetYaw += dx * 0.0048;
-      state.targetPitch = clamp(state.targetPitch + dy * 0.0048, -Math.PI / 2 + 0.12, Math.PI / 2 - 0.12);
+      if (state.explorationId) {
+        state.targetExploreYaw += dx * 0.0048;
+        state.targetExplorePitch = clamp(state.targetExplorePitch + dy * 0.0048, -Math.PI / 2 + 0.12, Math.PI / 2 - 0.12);
+      } else {
+        state.targetYaw += dx * 0.0048;
+        state.targetPitch = clamp(state.targetPitch + dy * 0.0048, -Math.PI / 2 + 0.12, Math.PI / 2 - 0.12);
+      }
       pointerStart.lastX = event.clientX;
       pointerStart.lastY = event.clientY;
       return;
@@ -882,8 +1024,13 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
 
   function onWheel(event) {
     event.preventDefault();
-    state.targetZoom = clamp(state.targetZoom * (1 - event.deltaY * 0.0011), 0.5, 10);
-    onZoomChange?.(state.targetZoom);
+    if (state.explorationId) {
+      state.targetExploreZoom = clamp(state.targetExploreZoom * (1 - event.deltaY * 0.0011), 0.5, 10);
+      onZoomChange?.(state.targetExploreZoom);
+    } else {
+      state.targetZoom = clamp(state.targetZoom * (1 - event.deltaY * 0.0011), 0.5, 10);
+      onZoomChange?.(state.targetZoom);
+    }
   }
 
   function onPointerLeave() {
@@ -916,7 +1063,11 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
   return {
     setPaused(paused) { state.running = !paused; },
     setTimeScale(value) { state.timeScale = clamp(Number(value), 0, 8); },
-    setZoom(value) { state.targetZoom = clamp(Number(value), 0.5, 10); },
+    setZoom(value) {
+      const next = clamp(Number(value), 0.5, 10);
+      if (state.explorationId) state.targetExploreZoom = next;
+      else state.targetZoom = next;
+    },
     setViewMode(mode) {
       if (mode !== 'full' && mode !== 'inner') return false;
       state.viewMode = mode;
@@ -941,6 +1092,20 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     },
     enterExplore(id) {
       if (!bodyGroups.has(id)) return false;
+      if (!state.explorationId) {
+        savedOverview = {
+          centerOn: state.centerOn,
+          yaw: state.yaw, targetYaw: state.targetYaw,
+          pitch: state.pitch, targetPitch: state.targetPitch,
+          zoom: state.zoom, targetZoom: state.targetZoom
+        };
+        state.exploreYaw = 0;
+        state.targetExploreYaw = 0;
+        state.explorePitch = 0.28;
+        state.targetExplorePitch = 0.28;
+        state.exploreZoom = 1;
+        state.targetExploreZoom = 1;
+      }
       state.explorationId = id;
       state.centerOn = id;
       state.zoom = 1;
@@ -956,15 +1121,26 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     exitExplore() {
       if (!state.explorationId) return false;
       state.explorationId = null;
-      state.centerOn = 'sun';
-      state.zoom = 1;
-      state.targetZoom = 1;
-      targetCameraDistance = baseCameraDistance;
+      if (savedOverview) {
+        state.centerOn = savedOverview.centerOn;
+        state.yaw = savedOverview.yaw;
+        state.targetYaw = savedOverview.targetYaw;
+        state.pitch = savedOverview.pitch;
+        state.targetPitch = savedOverview.targetPitch;
+        state.zoom = savedOverview.zoom;
+        state.targetZoom = savedOverview.targetZoom;
+      } else {
+        state.centerOn = 'sun';
+        state.zoom = 1;
+        state.targetZoom = 1;
+      }
+      savedOverview = null;
+      targetCameraDistance = baseCameraDistance * (state.centerOn === 'sun' ? 1 : FOCUS_CAMERA_FACTOR);
       for (const line of orbitLines) line.visible = state.showOrbits;
       clearTrails();
       updateLabels();
       onExploreChange?.(null);
-      onZoomChange?.(1);
+      onZoomChange?.(state.targetZoom);
       return true;
     },
     setShowLabels(enabled) {
@@ -997,6 +1173,13 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
       state.targetPitch = -0.30;
       state.centerOn = 'sun';
       state.explorationId = null;
+      state.exploreZoom = 1;
+      state.targetExploreZoom = 1;
+      state.exploreYaw = 0;
+      state.targetExploreYaw = 0;
+      state.explorePitch = 0.28;
+      state.targetExplorePitch = 0.28;
+      savedOverview = null;
       state.viewMode = 'full';
       baseCameraDistance = getBaseCameraDistance();
       onExploreChange?.(null);

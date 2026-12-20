@@ -24,6 +24,16 @@ function formatDistance(body) {
     ? formatAverageDistance(body)
     : `${formatAverageDistance(body)} · ${formatAU(body.distAU)} AU`;
 }
+function formatPhysicalNumber(value, digits = 0) {
+  return Number.isFinite(value) ? value.toLocaleString('en-US', { maximumFractionDigits: digits }) : '—';
+}
+function formatLightTime(body) {
+  if (!body || body.kind === 'star' || !Number.isFinite(body.distanceKm)) return '—';
+  const seconds = body.distanceKm / 299792.458;
+  if (seconds < 60) return `${seconds.toFixed(2)} seconds`;
+  const minutes = seconds / 60;
+  return minutes < 60 ? `${minutes.toFixed(2)} minutes` : `${(minutes / 60).toFixed(2)} hours`;
+}
 
 /** Optional, low-cost planet close-up HUD with previous/next navigation. */
 export function createExplorationHud({ renderer, onOpenDetails }) {
@@ -36,6 +46,11 @@ export function createExplorationHud({ renderer, onOpenDetails }) {
   const period = document.getElementById('explorationPeriod');
   const tilt = document.getElementById('explorationTilt');
   const rotation = document.getElementById('explorationRotation');
+  const diameter = document.getElementById('explorationDiameter');
+  const mass = document.getElementById('explorationMass');
+  const gravity = document.getElementById('explorationGravity');
+  const lightTimeLabel = document.getElementById('explorationLightTimeLabel');
+  const lightTime = document.getElementById('explorationLightTime');
   const closeButton = document.getElementById('explorationClose');
   const returnButton = document.getElementById('explorationReturn');
   const previousButton = document.getElementById('explorationPrevious');
@@ -61,6 +76,11 @@ export function createExplorationHud({ renderer, onOpenDetails }) {
     period.textContent = formatOrbitalPeriod(body);
     tilt.textContent = Number.isFinite(body.axialTiltDeg) ? `${body.axialTiltDeg.toFixed(2)}°` : '—';
     rotation.textContent = formatRotationPeriod(body);
+    diameter.textContent = Number.isFinite(body.diameterKm) ? `${formatPhysicalNumber(body.diameterKm)} km` : '—';
+    mass.textContent = Number.isFinite(body.massEarth) ? `${formatPhysicalNumber(body.massEarth, 3)} Earth masses` : '—';
+    gravity.textContent = Number.isFinite(body.gravityMps2) ? `${formatPhysicalNumber(body.gravityMps2, 2)} m/s²` : '—';
+    lightTimeLabel.textContent = body.kind === 'moon' ? 'Earth–Moon light time' : 'Sunlight travel time';
+    lightTime.textContent = formatLightTime(body);
     panel.hidden = false;
     panel.setAttribute('aria-hidden', 'false');
     previousButton.disabled = false;

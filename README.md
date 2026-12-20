@@ -9,8 +9,9 @@ A cinematic, interactive Solar System visualizer built with Vite and Three.js.
 - Eccentric elliptical paths and orbital inclinations for a more realistic layout
 - Average distance labels and a distance reference panel in AU and kilometres
 - Full System and Inner System camera views; both preserve the same linear AU coordinates
-- Atmospheric glow layers for Venus, Earth, Mars, Uranus and Neptune
-- Saturn's rings, Jupiter's Great Red Spot and band accents
+- Fresnel-rim atmospheric shells for Venus, Earth, Mars, Uranus and Neptune
+- A drifting procedural cloud layer over Earth, layered Saturn ring bands, Jupiter's Great Red Spot and Mars polar cap accents
+- Planetary physical-property profiles: equatorial diameter, mass, gravity and mean density
 - Two GPU-shaded procedural nebula shells, animated with layered 3D noise rather than a flat background image
 - Three spherical star layers at distinct distances, with drag-linked rotation and camera-movement parallax
 - Ambient deep-space animation continues while orbital motion is paused
@@ -28,13 +29,15 @@ A cinematic, interactive Solar System visualizer built with Vite and Three.js.
 - Planetary mean Sun distances use NASA Planet Compare's published Orbit Distance values in kilometres. AU values are derived relative to Earth's 149,598,262 km mean distance; these represent orbital semi-major axes, not instantaneous planet-to-Sun distances.
 - The 3D orbit paths share one linear AU scale and use each planet's semi-major axis, eccentricity and inclination. No orbit is compressed or expanded to make the outer planets appear closer.
 - Full System fits the complete planetary ellipses through Neptune's aphelion (about 30.36 AU). Inner System uses the same coordinates and scale, but frames Mercury through Mars.
-- Camera framing changes only what is visible. Planet visual radii remain intentionally enlarged independently of their orbits so the worlds can be seen.
+- Camera framing changes only what is visible. Planet display radii use a documented compressed mapping derived from measured physical radii; they are not drawn at the same scale as the linear AU orbit paths. Measured diameters remain visible in exploration profiles.
 - The Moon's displayed Earth separation is also enlarged for visibility; its real average distance (384,400 km) is shown in its profile and tooltip.
 - Orbital motion uses simplified Kepler-style ellipses and illustrative starting phases. It is not a date-specific ephemeris or a prediction of exact current planetary positions.
 
 ### Sources
 
 - NASA, [Planet Compare — Orbit Distance](https://solarsystem.nasa.gov/planet-compare/)
+- NASA JPL, [Planetary Physical Parameters](https://ssd.jpl.nasa.gov/planets/phys_par.html)
+- NASA NSSDC, [Planetary Fact Sheet — Metric](https://nssdc.gsfc.nasa.gov/planetary/factsheet/)
 - NASA NSSDC, [Planetary Fact Sheet Notes — mean distance and semi-major axis](https://nssdc.gsfc.nasa.gov/planetary/factsheet/planetfact_ratio_notes.html)
 - NASA, [Planet Sizes and Locations](https://science.nasa.gov/solar-system/planets/planet-sizes-and-locations-in-our-solar-system/)
 - NASA, [The Solar System — mean planetary distances and orbital data](https://science.nasa.gov/learn/basics-of-space-flight/chapter1-2/)
@@ -99,8 +102,10 @@ Texture and audio files are served from `public/textures/` and `public/audio/`. 
 
 ## Planet exploration mode
 
-- Select any planet or the Sun to enter a close-up view with a smooth camera dolly.
-- Use the exploration HUD to browse the previous/next world, see key orbital and rotation facts, or open the full fact sheet.
+- Select any planet or the Sun to enter a close-up view with a smooth camera dolly and selected-body camera orbit.
+- Drag in exploration mode to orbit the camera around the selected body; scroll or use the zoom slider to move closer or farther away.
+- Returning from exploration restores the previous overview framing, focus, zoom and orientation.
+- Use the exploration HUD to browse previous/next worlds, review measured physical properties and sunlight travel time, or open the full fact sheet.
 - Press Escape or use Return to Solar System to move back to the orbital overview.
 - The HUD reuses the current scene, meshes, materials and textures. It does not create another WebGL scene or add a post-processing pipeline.
 - The Canvas 2D compatibility renderer supports the same basic exploration flow.
