@@ -12,7 +12,8 @@ A cinematic, interactive Solar System visualizer built with Vite and Three.js.
 - Atmospheric glow layers for Venus, Earth, Mars, Uranus and Neptune
 - Saturn's rings, Jupiter's Great Red Spot and band accents
 - `bg.jpg` mapped onto an inward-facing 3D sky sphere, with a procedural nebula fallback
-- Three spherical star layers at different distances, with subtle independent drift for a stronger sense of depth
+- Two translucent, animated nebula shells at different depths
+- Three spherical star layers with visible foreground-to-background size and motion differences
 - Eased camera focus transitions
 - Drag to rotate, scroll or slider to zoom, and click a planet for its details
 - Pause, time-scale, focus-object, orbit, trail and label controls

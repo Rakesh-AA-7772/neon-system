@@ -95,6 +95,73 @@ function createNebulaBackgroundTexture() {
   return texture;
 }
 
+
+function createNebulaLayerTexture(seed, palette) {
+  const width = 1024;
+  const height = 512;
+  const surface = document.createElement('canvas');
+  surface.width = width;
+  surface.height = height;
+  const context = surface.getContext('2d');
+  let randomState = seed >>> 0;
+  const random = () => {
+    randomState = (randomState * 1664525 + 1013904223) >>> 0;
+    return randomState / 0x100000000;
+  };
+
+  const drawCloud = (x, y, radiusX, radiusY, color) => {
+    // Repeat clouds across the horizontal seam so the sphere wraps cleanly.
+    for (const offset of [-1, 0, 1]) {
+      context.save();
+      context.globalCompositeOperation = 'screen';
+      context.translate(x * width + offset * width, y * height);
+      context.scale(radiusX * width, radiusY * height);
+      const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 1);
+      gradient.addColorStop(0, color);
+      gradient.addColorStop(0.48, color);
+      gradient.addColorStop(1, 'rgba(0,0,0,0)');
+      context.fillStyle = gradient;
+      context.fillRect(-1, -1, 2, 2);
+      context.restore();
+    }
+  };
+
+  for (let index = 0; index < 11; index += 1) {
+    drawCloud(
+      random(),
+      0.16 + random() * 0.68,
+      0.12 + random() * 0.20,
+      0.16 + random() * 0.25,
+      palette[index % palette.length]
+    );
+  }
+
+  const texture = new THREE.CanvasTexture(surface);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function createStarSpriteTexture() {
+  const surface = document.createElement('canvas');
+  surface.width = 64;
+  surface.height = 64;
+  const context = surface.getContext('2d');
+  const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gradient.addColorStop(0, 'rgba(255,255,255,1)');
+  gradient.addColorStop(0.10, 'rgba(236,246,255,0.98)');
+  gradient.addColorStop(0.28, 'rgba(135,190,255,0.42)');
+  gradient.addColorStop(1, 'rgba(90,150,255,0)');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 64, 64);
+
+  const texture = new THREE.CanvasTexture(surface);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 function createStarPositions(count, minRadius, maxRadius, seed) {
   const positions = new Float32Array(count * 3);
   let randomState = seed >>> 0;
@@ -190,6 +257,9 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
   // sky; separate star layers below provide real depth and subtle parallax.
   const backgroundMaterial = new THREE.MeshBasicMaterial({
     map: backgroundTexture,
+    color: 0x7f89ad,
+    transparent: true,
+    opacity: 0.30,
     side: THREE.BackSide,
     depthWrite: false,
     toneMapped: false
@@ -203,6 +273,55 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
   backgroundSphere.renderOrder = -100;
   scene.add(backgroundSphere);
   scene.background = new THREE.Color(0x030611);
+
+  // Separate translucent shells create visible depth between the distant sky
+  // and the foreground stars instead of relying on a single panoramic image.
+  const nebulaLayers = [];
+  const addNebulaLayer = ({ radius, opacity, seed, palette, drift, name, order }) => {
+    const texture = createNebulaLayerTexture(seed, palette);
+    textures.set(name, texture);
+    const material = new THREE.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      opacity,
+      blending: THREE.AdditiveBlending,
+      side: THREE.BackSide,
+      depthWrite: false,
+      toneMapped: false
+    });
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(radius, 48, 32),
+      material
+    );
+    mesh.name = name;
+    mesh.userData.drift = drift;
+    mesh.renderOrder = order;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    nebulaLayers.push(mesh);
+  };
+
+  addNebulaLayer({
+    radius: 760, opacity: 0.48, seed: 0x314159,
+    palette: [
+      'rgba(57,91,202,0.34)',
+      'rgba(119,64,190,0.30)',
+      'rgba(32,145,185,0.24)'
+    ],
+    drift: 0.00024, name: 'Outer violet-blue nebula shell', order: -80
+  });
+  addNebulaLayer({
+    radius: 440, opacity: 0.42, seed: 0x271828,
+    palette: [
+      'rgba(37,135,190,0.30)',
+      'rgba(91,67,190,0.32)',
+      'rgba(37,164,153,0.20)'
+    ],
+    drift: -0.00038, name: 'Inner cyan-violet nebula shell', order: -70
+  });
+
+  const starSpriteTexture = createStarSpriteTexture();
+  textures.set('star-sprite', starSpriteTexture);
   const sphereMeshes = [];
   const atmosphereMeshes = [];
   const interactiveMeshes = [];
@@ -438,6 +557,8 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     labelElements.set(body.id, label);
   }
 
+  const defaultStarCount = lowPowerDevice ? 320 : 560;
+
   function buildStarField(count) {
     if (starField) {
       scene.remove(starField);
@@ -453,21 +574,21 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
 
     const layers = [
       {
-        fraction: 0.30, minRadius: 470, maxRadius: 600,
-        size: lowPowerDevice ? 2.8 : 3.2, color: 0xaac4ff,
-        opacity: 0.68, seed: 0x1a2b3c, drift: 0.00062,
+        fraction: 0.32, minRadius: 210, maxRadius: 330,
+        size: lowPowerDevice ? 2.8 : 3.2, color: 0xaecbff,
+        opacity: 0.94, seed: 0x1a2b3c, drift: 0.0038,
         name: 'Near star layer'
       },
       {
-        fraction: 0.34, minRadius: 680, maxRadius: 860,
-        size: lowPowerDevice ? 3.2 : 3.8, color: 0xdce7ff,
-        opacity: 0.64, seed: 0x4d5e6f, drift: 0.00031,
+        fraction: 0.34, minRadius: 360, maxRadius: 520,
+        size: lowPowerDevice ? 3.0 : 3.5, color: 0xe3eaff,
+        opacity: 0.82, seed: 0x4d5e6f, drift: 0.0021,
         name: 'Mid-distance star layer'
       },
       {
-        fraction: 0.36, minRadius: 940, maxRadius: 1120,
-        size: lowPowerDevice ? 3.5 : 4.2, color: 0x9ddfff,
-        opacity: 0.58, seed: 0x7a8b9c, drift: 0.00014,
+        fraction: 0.34, minRadius: 560, maxRadius: 860,
+        size: lowPowerDevice ? 3.3 : 3.9, color: 0x9ddfff,
+        opacity: 0.72, seed: 0x7a8b9c, drift: 0.0010,
         name: 'Far star layer'
       }
     ];
@@ -493,10 +614,13 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
       );
 
       const material = new THREE.PointsMaterial({
+        map: starSpriteTexture,
         color: layer.color,
         size: layer.size,
         transparent: true,
         opacity: layer.opacity,
+        alphaTest: 0.015,
+        blending: THREE.AdditiveBlending,
         sizeAttenuation: true,
         depthWrite: false,
         toneMapped: false
@@ -511,7 +635,7 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
 
     scene.add(starField);
   }
-  buildStarField(lowPowerDevice ? 360 : 680);
+  buildStarField(defaultStarCount);
 
   function getBaseCameraDistance() {
     const aspect = width / Math.max(1, height);
@@ -717,7 +841,7 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     sphereGeometry.dispose();
     sphereGeometry = nextGeometry;
     for (const atmosphere of atmosphereMeshes) atmosphere.visible = !enabled;
-    buildStarField(enabled ? 120 : (lowPowerDevice ? 360 : 680));
+    buildStarField(enabled ? 110 : defaultStarCount);
     if (enabled) clearTrails();
     resize();
   }
@@ -750,11 +874,18 @@ export function createSolarSystemRenderer({ canvas, tooltip, onSelect, onZoomCha
     updateBodyPositions(motionDelta);
     updateSystemTransform(deltaTime);
     updateCamera(deltaTime);
-    if (starField && state.running) {
-      for (const layer of starField.children) {
+    if (state.running) {
+      for (const layer of nebulaLayers) {
         const drift = layer.userData.drift || 0;
         layer.rotation.y += deltaTime * drift;
-        layer.rotation.x += deltaTime * drift * 0.22;
+        layer.rotation.x += deltaTime * drift * 0.28;
+      }
+      if (starField) {
+        for (const layer of starField.children) {
+          const drift = layer.userData.drift || 0;
+          layer.rotation.y += deltaTime * drift;
+          layer.rotation.x += deltaTime * drift * 0.22;
+        }
       }
     }
     updateTrails(now);
