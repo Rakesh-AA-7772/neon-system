@@ -155,7 +155,7 @@
           <header class="journey-header">
             <div>
               <span class="eyebrow">NEON / DEEP SPACE NAVIGATION</span>
-              <p id="journeyStepCount" class="journey-step-count">STOP 01 / 09</p>
+              <p id="journeyStepCount" class="journey-step-count">STOP 01 / 11</p>
             </div>
             <button id="journeyClose" class="icon-button" type="button" aria-label="Exit scale journey">×</button>
           </header>
@@ -165,14 +165,16 @@
           <p id="journeyDescription" class="journey-description"></p>
           <div class="journey-stats">
             <div><span>Heliocentric distance</span><strong id="journeyDistance">0–30.1 AU</strong></div>
-            <div><span>Sun-to-probe / source light time</span><strong id="journeyLightTime">—</strong></div>
+            <div><span>One-way light time</span><strong id="journeyLightTime">—</strong></div>
           </div>
           <label class="journey-select-label" for="journeyStopSelect">Travel destination</label>
           <select id="journeyStopSelect" class="journey-stop-select">
             <option value="solar-neighborhood">Planetary system</option>
             <option value="asteroid-belt">Main asteroid belt · 2.2–3.3 AU</option>
             <option value="kuiper-belt">Kuiper Belt · 30–50 AU</option>
+            <option value="pale-blue-dot">Pale Blue Dot viewpoint · ~40 AU</option>
             <option value="termination-shock">Termination shock · ~90 AU</option>
+            <option value="heliosheath">Heliosheath · between the boundaries</option>
             <option value="heliopause">Heliopause · ~120 AU</option>
             <option value="voyager-2">Voyager 2 · 144.780 AU</option>
             <option value="voyager-1">Voyager 1 · 172.696 AU</option>
@@ -180,6 +182,65 @@
             <option value="proxima-centauri">Proxima Centauri · 4.24 light-years</option>
           </select>
           <p id="journeyScienceNote" class="journey-science-note"></p>
+          <figure id="paleBlueDotCard" class="pale-blue-dot-card" hidden>
+            <div class="context-kicker">THE HISTORIC LOOK-BACK · 14 FEB 1990</div>
+            <a href="https://science.nasa.gov/mission/voyager/voyager-1s-pale-blue-dot/" target="_blank" rel="noopener noreferrer" aria-label="Open NASA's Pale Blue Dot image and story">
+              <img
+                src="https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia00/pia00452/PIA00452.jpg"
+                alt="NASA's Pale Blue Dot: Earth appears as a tiny point in a ray of scattered sunlight."
+                loading="lazy"
+                decoding="async"
+              />
+            </a>
+            <figcaption>Voyager 1 photographed Earth from about 3.7 billion miles (6 billion km) away. Earth appeared only about a pixel across.</figcaption>
+          </figure>
+
+          <section id="journeyHeliosphereMap" class="journey-heliosphere-map" aria-label="Heliosphere regions" hidden>
+            <div class="context-kicker">THE SUN'S INVISIBLE EMPIRE · SCHEMATIC</div>
+            <div class="heliosphere-sequence" aria-label="Solar wind, termination shock, heliosheath, heliopause, interstellar medium">
+              <span data-region="wind">Solar wind</span>
+              <span data-region="shock">Termination shock</span>
+              <span data-region="sheath">Heliosheath</span>
+              <span data-region="heliopause">Heliopause</span>
+              <span data-region="interstellar">Interstellar</span>
+            </div>
+            <p id="journeyRegionCaption" class="journey-region-caption"></p>
+            <p class="journey-scale-caveat">Distances and boundaries vary with direction and solar conditions; the strip is not to scale.</p>
+          </section>
+
+          <details id="journeyMissionControl" class="journey-mission-control" hidden>
+            <summary>
+              <span><strong>VOYAGER MISSION CONTROL</strong><small>Two probes · instrument and radio-link snapshot</small></span>
+              <span class="mission-control-chevron" aria-hidden="true">＋</span>
+            </summary>
+            <div class="mission-snapshot">NASA VITAL-SIGNS DATA · 20 DEC 2026</div>
+            <div class="mission-probe-grid">
+              <section class="mission-probe">
+                <header><strong>VOYAGER 1</strong><span>INTERSTELLAR</span></header>
+                <div class="mission-data-grid">
+                  <div><span>Distance from Sun</span><strong>172.696 AU</strong></div>
+                  <div><span>Earth → probe light time</span><strong>24h 02m 50s</strong></div>
+                  <div><span>Speed estimate</span><strong>37,844 mph</strong></div>
+                  <div><span>Mission elapsed</span><strong data-mission-elapsed="1977-09-05T12:56:00Z">—</strong></div>
+                </div>
+                <p class="mission-instruments">CRS <b>OFF</b> · LECP <b>OFF</b> · MAG <b>ON</b> · PWS <b>ON</b></p>
+                <p class="mission-milestone">One light-day from Earth · 18 Nov 2026</p>
+              </section>
+              <section class="mission-probe">
+                <header><strong>VOYAGER 2</strong><span>INTERSTELLAR</span></header>
+                <div class="mission-data-grid">
+                  <div><span>Distance from Sun</span><strong>144.780 AU</strong></div>
+                  <div><span>Earth → probe light time</span><strong>20h 09m 59s</strong></div>
+                  <div><span>Speed estimate</span><strong>34,142 mph</strong></div>
+                  <div><span>Mission elapsed</span><strong data-mission-elapsed="1977-08-20T14:29:00Z">—</strong></div>
+                </div>
+                <p class="mission-instruments">CRS <b>ON</b> · LECP <b>OFF</b> · MAG <b>ON</b> · PWS <b>ON</b></p>
+              </section>
+            </div>
+            <p class="mission-footnote">Distances, speeds and one-way Earth-to-probe light times are a dated NASA snapshot, not live telemetry. Instrument states reflect NASA's table updated 17 Apr 2026. Elapsed mission clocks update locally while this page is open.</p>
+            <a class="mission-source-link" href="https://science.nasa.gov/specials/apps/voyager-vital-signs/table/" target="_blank" rel="noopener noreferrer">Open NASA Voyager Vital Signs ↗</a>
+          </details>
+
           <div class="journey-actions">
             <button id="journeyPrevious" class="button button-secondary" type="button">← Previous</button>
             <button id="journeyNext" class="button button-primary" type="button">Next destination →</button>

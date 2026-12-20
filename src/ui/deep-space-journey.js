@@ -1,5 +1,45 @@
 import { DEEP_SPACE_STOPS } from '../data/deep-space.js';
 
+const HELIOSPHERE_STOPS = new Set(['termination-shock', 'heliosheath', 'heliopause']);
+const REGION_COPY = {
+  'termination-shock': {
+    active: 'shock',
+    caption: 'The solar wind becomes subsonic as it encounters pressure from the surrounding interstellar medium. Voyager 1 and 2 crossed this boundary at different distances.'
+  },
+  heliosheath: {
+    active: 'sheath',
+    caption: 'Inside the heliopause, the slowed solar wind occupies a broad, changing region. The 105 AU camera target is illustrative—not a hard boundary.'
+  },
+  heliopause: {
+    active: 'interstellar',
+    caption: 'The heliopause marks the transition out of the solar-wind bubble. It is not the Sun’s gravitational boundary; the hypothesized Oort Cloud lies much farther out.'
+  }
+};
+
+function formatMissionElapsed(launchValue) {
+  const launch = new Date(launchValue);
+  const now = new Date();
+  if (!Number.isFinite(launch.getTime())) return '—';
+  let years = now.getUTCFullYear() - launch.getUTCFullYear();
+  const anniversary = new Date(Date.UTC(
+    now.getUTCFullYear(),
+    launch.getUTCMonth(),
+    launch.getUTCDate(),
+    launch.getUTCHours(),
+    launch.getUTCMinutes()
+  ));
+  if (now < anniversary) years -= 1;
+  const lastAnniversary = new Date(Date.UTC(
+    launch.getUTCFullYear() + years,
+    launch.getUTCMonth(),
+    launch.getUTCDate(),
+    launch.getUTCHours(),
+    launch.getUTCMinutes()
+  ));
+  const days = Math.max(0, Math.floor((now.getTime() - lastAnniversary.getTime()) / 86400000));
+  return `${years} yr · ${days} d`;
+}
+
 export function createDeepSpaceJourney({ renderer }) {
   const panel = document.getElementById('journeyHud');
   const startButton = document.getElementById('journeyStart');
@@ -16,7 +56,18 @@ export function createDeepSpaceJourney({ renderer }) {
   const progress = document.getElementById('journeyProgressFill');
   const scienceNote = document.getElementById('journeyScienceNote');
   const nasaLink = document.getElementById('journeyNasaLink');
+  const regionMap = document.getElementById('journeyHeliosphereMap');
+  const regionCaption = document.getElementById('journeyRegionCaption');
+  const paleBlueDotCard = document.getElementById('paleBlueDotCard');
+  const missionControl = document.getElementById('journeyMissionControl');
+  const elapsedNodes = [...document.querySelectorAll('[data-mission-elapsed]')];
   let activeId = null;
+
+  function updateMissionElapsed() {
+    for (const node of elapsedNodes) {
+      node.textContent = formatMissionElapsed(node.dataset.missionElapsed);
+    }
+  }
 
   function renderStop(stopId) {
     const index = DEEP_SPACE_STOPS.findIndex((stop) => stop.id === stopId);
@@ -36,6 +87,18 @@ export function createDeepSpaceJourney({ renderer }) {
     nextButton.disabled = index === DEEP_SPACE_STOPS.length - 1;
     nasaLink.href = stop.nasaUrl;
     nasaLink.hidden = !stop.nasaUrl;
+
+    const region = REGION_COPY[stop.id];
+    regionMap.hidden = !HELIOSPHERE_STOPS.has(stop.id);
+    regionMap.dataset.activeRegion = region?.active || '';
+    if (region) regionCaption.textContent = region.caption;
+
+    paleBlueDotCard.hidden = stop.id !== 'pale-blue-dot';
+    const isVoyagerStop = stop.id === 'voyager-1' || stop.id === 'voyager-2';
+    missionControl.hidden = !isVoyagerStop;
+    if (!isVoyagerStop) missionControl.open = false;
+    if (isVoyagerStop) updateMissionElapsed();
+
     panel.hidden = false;
     panel.setAttribute('aria-hidden', 'false');
   }
@@ -45,6 +108,10 @@ export function createDeepSpaceJourney({ renderer }) {
       activeId = null;
       panel.hidden = true;
       panel.setAttribute('aria-hidden', 'true');
+      regionMap.hidden = true;
+      paleBlueDotCard.hidden = true;
+      missionControl.hidden = true;
+      missionControl.open = false;
       return;
     }
     renderStop(stopId);
@@ -78,10 +145,11 @@ export function createDeepSpaceJourney({ renderer }) {
   const onPrevious = () => step(-1);
   const onNext = () => step(1);
   const onSelect = () => goTo(stopSelect.value);
+
   function onKeyDown(event) {
     const target = event.target;
     const editing = target instanceof HTMLElement && (
-      target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)
+      target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA', 'SUMMARY'].includes(target.tagName)
     );
     if (!activeId || editing) return;
     if (event.key === 'Escape') {
@@ -102,10 +170,13 @@ export function createDeepSpaceJourney({ renderer }) {
   nextButton.addEventListener('click', onNext);
   stopSelect.addEventListener('change', onSelect);
   window.addEventListener('keydown', onKeyDown);
+  updateMissionElapsed();
+  const elapsedTimer = window.setInterval(updateMissionElapsed, 60000);
 
   return {
     open, setActive, close,
     destroy() {
+      window.clearInterval(elapsedTimer);
       startButton.removeEventListener('click', onStart);
       closeButton.removeEventListener('click', onClose);
       previousButton.removeEventListener('click', onPrevious);

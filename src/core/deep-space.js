@@ -190,6 +190,49 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
     color: 0x9b8cff, opacity: 0.12,
     name: 'Termination shock concept surface · around 90 AU'
   });
+  // Fine solar-wind streamlines add depth to the heliosphere layer.
+  // They are an explanatory schematic, not a plasma-flow simulation.
+  const windSegments = [];
+  const windDirections = 16;
+  const windRadiiAU = [4, 18, 34, 50, 66, 82, 90];
+  for (let index = 0; index < windDirections; index += 1) {
+    const azimuth = (index / windDirections) * Math.PI * 2;
+    const elevation = Math.sin(index * 2.399) * 0.12;
+    const direction = new THREE.Vector3(
+      Math.cos(azimuth) * Math.cos(elevation),
+      Math.sin(elevation),
+      Math.sin(azimuth) * Math.cos(elevation)
+    ).normalize();
+    const tangent = new THREE.Vector3(-Math.sin(azimuth), 0, Math.cos(azimuth)).normalize();
+    let previous = null;
+    for (const radiusAU of windRadiiAU) {
+      const bendAU = Math.max(0, radiusAU - 68) * 0.06;
+      const point = direction.clone()
+        .multiplyScalar(radiusAU)
+        .addScaledVector(tangent, bendAU)
+        .multiplyScalar(MODEL_UNITS_PER_AU);
+      if (previous) {
+        windSegments.push(
+          previous.x, previous.y, previous.z,
+          point.x, point.y, point.z
+        );
+      }
+      previous = point;
+    }
+  }
+  const windGeometry = new THREE.BufferGeometry();
+  windGeometry.setAttribute('position', new THREE.Float32BufferAttribute(windSegments, 3));
+  const windLines = new THREE.LineSegments(
+    windGeometry,
+    new THREE.LineBasicMaterial({
+      color: 0x62c9e7, transparent: true, opacity: 0.12,
+      depthWrite: false, toneMapped: false
+    })
+  );
+  windLines.name = 'Solar-wind streamlines · schematic explanatory paths';
+  windLines.frustumCulled = false;
+  heliosphereGroup.add(windLines);
+
   root.add(heliosphereGroup);
   layerGroups.set('heliosphere', heliosphereGroup);
 

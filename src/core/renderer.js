@@ -348,6 +348,8 @@ export function createSolarSystemRenderer({
     explorePitch: 0.28, targetExplorePitch: 0.28,
     exploreZoom: 1, targetExploreZoom: 1,
     journeyStopId: null, journeyZoom: 1, targetJourneyZoom: 1,
+    journeyYaw: 0, targetJourneyYaw: 0,
+    journeyPitch: Math.atan(0.38), targetJourneyPitch: Math.atan(0.38),
     journeyReturning: false
   };
   let savedOverview = null;
@@ -804,6 +806,8 @@ export function createSolarSystemRenderer({
     state.explorePitch += (state.targetExplorePitch - state.explorePitch) * easing;
     state.exploreZoom += (state.targetExploreZoom - state.exploreZoom) * (1 - Math.exp(-deltaTime * 7));
     state.journeyZoom += (state.targetJourneyZoom - state.journeyZoom) * (1 - Math.exp(-deltaTime * 6));
+    state.journeyYaw += (state.targetJourneyYaw - state.journeyYaw) * easing;
+    state.journeyPitch += (state.targetJourneyPitch - state.journeyPitch) * easing;
     const journeyStop = DEEP_SPACE_STOPS.find((stop) => stop.id === state.journeyStopId);
     const destination = journeyStop
       ? (journeyStop.cameraDistanceAU / Math.sqrt(Math.max(0.5, state.journeyZoom))) * MODEL_UNITS_PER_AU
@@ -818,6 +822,14 @@ export function createSolarSystemRenderer({
         Math.sin(state.exploreYaw) * Math.cos(pitch) * distance,
         Math.sin(pitch) * distance,
         Math.cos(state.exploreYaw) * Math.cos(pitch) * distance
+      );
+    } else if (journeyStop) {
+      const pitch = state.journeyPitch;
+      const distance = currentCameraDistance;
+      camera.position.set(
+        Math.sin(state.journeyYaw) * Math.cos(pitch) * distance,
+        Math.sin(pitch) * distance,
+        Math.cos(state.journeyYaw) * Math.cos(pitch) * distance
       );
     } else {
       camera.position.set(0, currentCameraDistance * 0.38, currentCameraDistance);
@@ -1107,6 +1119,8 @@ export function createSolarSystemRenderer({
     state.journeyStopId = stopId;
     state.journeyZoom = 1;
     state.targetJourneyZoom = 1;
+    state.targetJourneyYaw = stop.cameraYaw ?? 0;
+    state.targetJourneyPitch = stop.cameraPitch ?? Math.atan(0.38);
     targetCameraDistance = stop.cameraDistanceAU * MODEL_UNITS_PER_AU;
     resize();
     clearTrails();
@@ -1153,6 +1167,8 @@ export function createSolarSystemRenderer({
       state.journeyReturning = false;
       state.journeyZoom = 1;
       state.targetJourneyZoom = 1;
+      state.journeyYaw = state.targetJourneyYaw = stop.cameraYaw ?? 0;
+      state.journeyPitch = state.targetJourneyPitch = stop.cameraPitch ?? Math.atan(0.38);
       state.centerOn = 'sun';
       state.zoom = 1;
       state.targetZoom = 1;

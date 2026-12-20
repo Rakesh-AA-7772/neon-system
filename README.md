@@ -11,7 +11,9 @@ A cinematic, interactive Solar System visualizer built with Vite and Three.js.
 - Full System, Inner System and Extended System camera views; all preserve the same linear AU coordinates
 - Main asteroid belt sampled between 2.2–3.3 AU and Kuiper Belt samples between 30–50 AU, with a separate scattered-disk sample extending toward 1,000 AU
 - Approximate heliosphere boundaries, Voyager 1 and 2 position snapshots, a conceptual Oort Cloud and a Proxima Centauri distance reference
-- A camera-driven scale journey that travels through real AU coordinates from the planetary region to interstellar space, without logarithmic remapping
+- A camera-driven scale journey through real AU coordinates, including a 40 AU Pale Blue Dot viewpoint and the heliosheath between the heliosphere boundaries
+- Subtle explanatory solar-wind streamlines inside the existing heliosphere layer
+- A contextual Voyager Mission Control disclosure with distance, speed, radio light-time, mission elapsed clocks and instrument-state snapshot
 - Fresnel-rim atmospheric shells for Venus, Earth, Mars, Uranus and Neptune
 - A drifting procedural cloud layer over Earth, layered Saturn ring bands, Jupiter's Great Red Spot and Mars polar cap accents
 - Planetary physical-property profiles: equatorial diameter, mass, gravity and mean density
@@ -137,3 +139,18 @@ Texture and audio files are served from `public/textures/` and `public/audio/`. 
 ## Automated verification
 
 GitHub Actions runs the Vite production build on pushes to `main` and on pull requests targeting `main`. This catches JavaScript and bundling errors before release.
+
+## Voyager look-back and mission console
+
+- The Pale Blue Dot stop places the camera about 40 AU from the Sun and looks back toward the planetary system. It is an educational camera-scale recreation, not an exact reconstruction of Voyager 1's 1990 camera attitude, optical response or ephemeris.
+- NASA's original Pale Blue Dot photograph was taken on 14 February 1990 from about 3.7 billion miles (6 billion kilometres) away. The image is linked from the journey panel and credited to NASA/JPL-Caltech.
+- The heliosphere journey distinguishes the termination shock, heliosheath and heliopause. The heliosheath stop uses 105 AU only as a convenient camera focus between approximate boundaries; it is not a measured boundary.
+- Solar-wind streamlines are understated explanatory paths grouped with the existing heliosphere layer. They are not a magnetohydrodynamic simulation or a live measurement of the solar wind.
+- Voyager mission distances, speed estimates and Earth-to-spacecraft one-way radio light times are displayed as a dated NASA vital-signs snapshot (20 December 2026), not as real-time telemetry. The mission elapsed counters are calculated in the browser from each spacecraft's published launch timestamp.
+- Instrument states follow the NASA status table updated 17 April 2026. They can change as NASA powers instruments down to conserve spacecraft energy; the panel links to the live NASA status page for the latest published data.
+
+Additional NASA references:
+- NASA, [Voyager 1's Pale Blue Dot](https://science.nasa.gov/mission/voyager/voyager-1s-pale-blue-dot/)
+- NASA, [Voyager Vital Signs Table](https://science.nasa.gov/specials/apps/voyager-vital-signs/table/)
+- NASA, [Where Are Voyager 1 and 2 Now?](https://science.nasa.gov/mission/voyager/where-are-voyager-1-and-voyager-2-now/)
+- NASA, [Components of the Heliosphere](https://science.nasa.gov/learn/heat/resource/components-of-the-heliosphere/)

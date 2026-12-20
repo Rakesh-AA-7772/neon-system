@@ -85,6 +85,22 @@ export const DEEP_SPACE_STOPS = Object.freeze([
     nasaUrl: 'https://science.nasa.gov/solar-system/kuiper-belt/facts/'
   }),
   Object.freeze({
+    id: 'pale-blue-dot',
+    name: 'Pale Blue Dot',
+    category: 'HISTORIC VOYAGER VIEWPOINT',
+    distanceAU: 40.1,
+    distanceText: 'About 40 AU from the Sun · 14 February 1990',
+    lightTimeText: 'Sunlight takes about 5 h 33 min to travel 40 AU',
+    focusAU: [0, 0, 0],
+    cameraDistanceAU: 40.1,
+    cameraYaw: 0,
+    cameraPitch: 0.025,
+    visibleExtentAU: 58,
+    description: 'Travel to a viewpoint about 40 AU from the Sun and look back toward the planetary system. This recreates the scale of Voyager 1’s historic look-back, when Earth appeared as a tiny point of light.',
+    scienceNote: 'NASA’s Pale Blue Dot photograph was taken on 14 February 1990 from about 3.7 billion miles (6 billion km) away. This camera view is a scale illustration, not a reconstruction of the spacecraft’s exact attitude or camera optics.',
+    nasaUrl: 'https://science.nasa.gov/mission/voyager/voyager-1s-pale-blue-dot/'
+  }),
+  Object.freeze({
     id: 'termination-shock',
     name: 'Termination shock',
     category: 'HELIOSPHERE BOUNDARY',
@@ -97,6 +113,20 @@ export const DEEP_SPACE_STOPS = Object.freeze([
     description: 'The solar wind slows abruptly as it begins to feel the pressure of the surrounding interstellar medium. This boundary is not a perfect sphere and varies with direction and solar conditions.',
     scienceNote: 'Shown as an approximate heliospheric surface. NASA mission observations place the termination shock at different distances along the Voyager trajectories.',
     nasaUrl: 'https://science.nasa.gov/mission/voyager/interstellar-mission/'
+  }),
+  Object.freeze({
+    id: 'heliosheath',
+    name: 'Heliosheath',
+    category: 'SLOWING SOLAR WIND',
+    distanceAU: 105,
+    distanceText: 'Between the approximate 90–120 AU boundaries',
+    lightTimeText: 'About 14 h 34 min to the illustrative 105 AU midpoint',
+    focusAU: [105, 0, 0],
+    cameraDistanceAU: 48,
+    visibleExtentAU: 185,
+    description: 'The broad region between the termination shock and heliopause. Here the solar wind has slowed, heated and become more compressed as it interacts with the surrounding interstellar environment.',
+    scienceNote: '105 AU is only a camera focus inside the region, not a measured boundary. The heliosheath has no single universal radius and its shape changes with direction and solar conditions.',
+    nasaUrl: 'https://science.nasa.gov/learn/heat/resource/components-of-the-heliosphere/'
   }),
   Object.freeze({
     id: 'heliopause',
@@ -118,7 +148,7 @@ export const DEEP_SPACE_STOPS = Object.freeze([
     category: 'INTERSTELLAR SPACECRAFT',
     distanceAU: voyager2DistanceAU,
     distanceText: '144.780 AU from the Sun · NASA snapshot',
-    lightTimeText: 'Sun-to-probe light time is about 20 hours 04 minutes',
+    lightTimeText: 'Earth-to-probe radio light time: 20 h 09 min 59 s',
     focusAU: voyager2Direction.map((component) => component * voyager2DistanceAU),
     cameraDistanceAU: 3.5,
     visibleExtentAU: 220,
@@ -132,7 +162,7 @@ export const DEEP_SPACE_STOPS = Object.freeze([
     category: 'INTERSTELLAR SPACECRAFT',
     distanceAU: voyager1DistanceAU,
     distanceText: '172.696 AU from the Sun · NASA snapshot',
-    lightTimeText: 'Sun-to-probe light time is about 23 hours 56 minutes',
+    lightTimeText: 'Earth-to-probe radio light time: 24 h 02 min 50 s',
     focusAU: voyager1Direction.map((component) => component * voyager1DistanceAU),
     cameraDistanceAU: 3.5,
     visibleExtentAU: 245,

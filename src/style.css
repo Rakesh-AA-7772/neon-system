@@ -796,3 +796,222 @@ html[data-renderer='canvas'] .scene-status-light {
   .journey-hud { animation: none; }
   .journey-progress-track span { transition: none; }
 }
+
+
+/* Context modules stay inside the existing journey HUD and appear only at their stop. */
+.context-kicker {
+  color: #7fd6e4;
+  font-size: 7px;
+  font-weight: 750;
+  letter-spacing: 1.15px;
+  line-height: 1.4;
+}
+.pale-blue-dot-card,
+.journey-heliosphere-map,
+.journey-mission-control {
+  margin: 0;
+  padding: 10px;
+  color: #dce8f8;
+  background: linear-gradient(145deg, rgba(20, 37, 59, .76), rgba(6, 14, 27, .82));
+  border: 1px solid rgba(117, 177, 211, .15);
+  border-radius: 11px;
+}
+.pale-blue-dot-card[hidden],
+.journey-heliosphere-map[hidden],
+.journey-mission-control[hidden] { display: none; }
+.pale-blue-dot-card a {
+  display: block;
+  margin-top: 7px;
+  overflow: hidden;
+  background: #03060b;
+  border: 1px solid rgba(156, 185, 215, .16);
+  border-radius: 7px;
+}
+.pale-blue-dot-card img {
+  display: block;
+  width: 100%;
+  height: 112px;
+  object-fit: contain;
+  background: #020409;
+}
+.pale-blue-dot-card figcaption {
+  margin-top: 7px;
+  color: #aabbd4;
+  font-size: 8px;
+  line-height: 1.55;
+}
+.heliosphere-sequence {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+  gap: 3px;
+  margin-top: 8px;
+}
+.heliosphere-sequence span {
+  display: flex;
+  min-width: 0;
+  min-height: 35px;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 3px;
+  color: #8fa6c4;
+  font-size: 7px;
+  line-height: 1.25;
+  text-align: center;
+  background: rgba(76, 111, 155, .10);
+  border: 1px solid rgba(124, 163, 204, .09);
+  border-radius: 5px;
+}
+.journey-heliosphere-map[data-active-region="shock"] [data-region="shock"],
+.journey-heliosphere-map[data-active-region="sheath"] [data-region="sheath"],
+.journey-heliosphere-map[data-active-region="interstellar"] [data-region="interstellar"] {
+  color: #e5fbff;
+  background: rgba(57, 168, 196, .22);
+  border-color: rgba(100, 218, 231, .42);
+  box-shadow: inset 0 0 12px rgba(73, 189, 211, .08);
+}
+.journey-region-caption {
+  margin: 8px 0 0;
+  color: #b3c5dd;
+  font-size: 8px;
+  line-height: 1.55;
+}
+.journey-scale-caveat {
+  margin: 6px 0 0;
+  color: #758aa9;
+  font-size: 7px;
+  line-height: 1.4;
+}
+.journey-mission-control {
+  padding: 0;
+  overflow: hidden;
+}
+.journey-mission-control summary {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  cursor: pointer;
+  list-style: none;
+}
+.journey-mission-control summary::-webkit-details-marker { display: none; }
+.journey-mission-control summary > span:first-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.journey-mission-control summary strong {
+  color: #dff6ff;
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+.journey-mission-control summary small {
+  color: #8499b8;
+  font-size: 7.5px;
+}
+.mission-control-chevron {
+  color: #8ddde8;
+  font-size: 16px;
+  transition: transform 180ms ease;
+}
+.journey-mission-control[open] .mission-control-chevron { transform: rotate(45deg); }
+.mission-snapshot {
+  padding: 8px 11px 0;
+  color: #79cbd9;
+  font-size: 7px;
+  font-weight: 750;
+  letter-spacing: 1px;
+}
+.mission-probe-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  padding: 8px;
+}
+.mission-probe {
+  min-width: 0;
+  padding: 8px;
+  background: rgba(4, 12, 25, .62);
+  border: 1px solid rgba(120, 165, 201, .13);
+  border-radius: 8px;
+}
+.mission-probe header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 7px;
+}
+.mission-probe header strong {
+  color: #e5f3ff;
+  font-size: 8px;
+  letter-spacing: .7px;
+}
+.mission-probe header span {
+  color: #73cfbd;
+  font-size: 6px;
+  font-weight: 700;
+  letter-spacing: .55px;
+}
+.mission-data-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px 5px;
+}
+.mission-data-grid > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.mission-data-grid span {
+  color: #7f94b2;
+  font-size: 6.5px;
+  line-height: 1.25;
+}
+.mission-data-grid strong {
+  color: #dceaff;
+  font-size: 8px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.mission-instruments,
+.mission-milestone {
+  margin: 8px 0 0;
+  padding-top: 6px;
+  color: #8198b6;
+  font-size: 6.5px;
+  line-height: 1.45;
+  border-top: 1px solid rgba(136, 170, 204, .10);
+}
+.mission-instruments b {
+  color: #c9e8e5;
+  font-weight: 750;
+}
+.mission-milestone { color: #91d8e4; }
+.mission-footnote {
+  margin: 0 10px 8px;
+  color: #8296b2;
+  font-size: 7px;
+  line-height: 1.5;
+}
+.mission-source-link {
+  display: inline-block;
+  margin: 0 10px 10px;
+  color: #81dce9;
+  font-size: 8px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.mission-source-link:hover { color: #c4f5ff; text-decoration: underline; }
+
+@media (max-width: 420px) {
+  .mission-probe-grid { grid-template-columns: 1fr; }
+  .mission-probe { padding: 9px; }
+  .heliosphere-sequence span { font-size: 6.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mission-control-chevron { transition: none; }
+}
