@@ -27,6 +27,26 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
     ['showOortCloud', 'oort-cloud'],
     ['showVoyagers', 'voyagers']
   ].map(([id, layerId]) => ({ input: $(id), layerId }));
+  const worldSearch = $('worldSearch');
+  const randomWorldButton = $('randomWorldBtn');
+  const shareViewButton = $('shareViewBtn');
+  const lightTimeValue = $('lightTimeValue');
+  let activeViewMode = 'full';
+  const ORBITAL_AU = {
+    sun: 0, mercury: 0.387098, venus: 0.723334, earth: 1, moon: 1,
+    mars: 1.523706, jupiter: 5.202873, saturn: 9.536651,
+    uranus: 19.189115, neptune: 30.069844
+  };
+  const updateLightTime = () => {
+    if (!lightTimeValue) return;
+    const seconds = Math.round((ORBITAL_AU[centerOn.value] || 0) * 499.0048);
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const remaining = seconds % 60;
+    lightTimeValue.textContent = seconds === 0 ? '0 seconds' :
+      [hours ? hours + 'h' : '', minutes ? minutes + 'm' : '', remaining ? remaining + 's' : '']
+        .filter(Boolean).join(' ');
+  };
 
   const syncZoom = (value) => {
     zoom.value = String(value);
@@ -69,10 +89,61 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
   const onShowOrbitsChange = () => renderer.setShowOrbits(showOrbits.checked);
   const onShowTrailsChange = () => renderer.setShowTrails(showTrails.checked);
   const onShowLabelsChange = () => renderer.setShowLabels(showLabels.checked);
-  const onCenterChange = () => renderer.setCenterOn(centerOn.value);
+  const onCenterChange = () => {
+    renderer.setCenterOn(centerOn.value);
+    updateLightTime();
+  };
+  const onWorldSearch = () => {
+    const query = worldSearch?.value.trim().toLocaleLowerCase();
+    if (!query) return;
+    const match = [...centerOn.options].find((option) =>
+      option.value.toLocaleLowerCase() === query || option.textContent.toLocaleLowerCase() === query
+    );
+    if (!match) {
+      if (worldSearch) worldSearch.setCustomValidity('Choose a listed Solar System object.');
+      worldSearch?.reportValidity();
+      return;
+    }
+    worldSearch.setCustomValidity('');
+    centerOn.value = match.value;
+    onCenterChange();
+    onExploreSelected();
+  };
+  const onRandomWorld = () => {
+    const worlds = [...centerOn.options].filter((option) => option.value !== 'sun');
+    if (!worlds.length) return;
+    const selected = worlds[Math.floor(Math.random() * worlds.length)];
+    centerOn.value = selected.value;
+    if (worldSearch) worldSearch.value = selected.textContent.trim();
+    onCenterChange();
+    onExploreSelected();
+  };
+  const onShareView = async () => {
+    if (!shareViewButton) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('focus', centerOn.value);
+    url.searchParams.set('view', activeViewMode);
+    url.searchParams.set('zoom', Number(zoom.value).toFixed(2));
+    const value = url.toString();
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      const field = document.createElement('textarea');
+      field.value = value;
+      field.setAttribute('readonly', '');
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.appendChild(field);
+      field.select();
+      try { document.execCommand('copy'); } finally { field.remove(); }
+    }
+    shareViewButton.textContent = 'Link copied ✓';
+    window.setTimeout(() => { shareViewButton.textContent = 'Copy view link'; }, 1800);
+  };
   const onExploreSelected = () => onExplore?.(centerOn.value);
   const onPerformanceChange = () => renderer.setPerformanceMode(performanceMode.checked);
   const syncViewMode = (mode) => {
+    activeViewMode = mode;
     const buttons = [
       [fullSystemView, 'full'],
       [innerSystemView, 'inner'],
@@ -149,11 +220,35 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
   performanceMode.addEventListener('change', onPerformanceChange);
   resetButton.addEventListener('click', onReset);
   saveButton.addEventListener('click', () => renderer.saveImage());
+  worldSearch?.addEventListener('change', onWorldSearch);
+  worldSearch?.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') { event.preventDefault(); onWorldSearch(); }
+  });
+  randomWorldButton?.addEventListener('click', onRandomWorld);
+  shareViewButton?.addEventListener('click', onShareView);
   exploreButton.addEventListener('click', onExploreSelected);
   fullSystemView.addEventListener('click', onFullSystemView);
   innerSystemView.addEventListener('click', onInnerSystemView);
   extendedSystemView.addEventListener('click', onExtendedSystemView);
   window.addEventListener('keydown', onKeyDown);
+  const sharedParams = new URLSearchParams(window.location.search);
+  const sharedFocus = sharedParams.get('focus');
+  const sharedView = sharedParams.get('view');
+  const sharedZoom = Number(sharedParams.get('zoom'));
+  if (sharedFocus && [...centerOn.options].some((option) => option.value === sharedFocus)) {
+    centerOn.value = sharedFocus;
+    renderer.setCenterOn(sharedFocus);
+    if (worldSearch) worldSearch.value = centerOn.selectedOptions[0]?.textContent.trim() || '';
+  }
+  if (['full', 'inner', 'extended'].includes(sharedView)) {
+    renderer.setViewMode(sharedView);
+    syncViewMode(sharedView);
+  }
+  if (Number.isFinite(sharedZoom) && sharedZoom >= 0.5 && sharedZoom <= 10) {
+    zoom.value = String(sharedZoom);
+    renderer.setZoom(sharedZoom);
+  }
+  updateLightTime();
   applyResponsiveSidebar();
   onTimeScaleInput();
   onZoomInput();
@@ -172,6 +267,9 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
       centerOn.removeEventListener('change', onCenterChange);
       performanceMode.removeEventListener('change', onPerformanceChange);
       resetButton.removeEventListener('click', onReset);
+      worldSearch?.removeEventListener('change', onWorldSearch);
+      randomWorldButton?.removeEventListener('click', onRandomWorld);
+      shareViewButton?.removeEventListener('click', onShareView);
       exploreButton.removeEventListener('click', onExploreSelected);
       fullSystemView.removeEventListener('click', onFullSystemView);
       innerSystemView.removeEventListener('click', onInnerSystemView);
