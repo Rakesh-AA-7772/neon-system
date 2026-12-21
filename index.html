@@ -20,7 +20,7 @@
     <main id="app">
       <aside id="sidebar" aria-label="Visualization controls">
         <header class="sidebar-header">
-          <div class="brand-mark" aria-hidden="true">AR</div>
+          <img class="brand-mark" src="/bg.jpg" alt="" aria-hidden="true" />
           <div class="brand-copy">
             <h1>NEON SYSTEM</h1>
             <p>Solar System Explorer <span>by A. Rakesh</span></p>
@@ -56,6 +56,7 @@
           <div class="switch-grid">
             <label class="switch-row" for="showOrbits"><input id="showOrbits" type="checkbox" checked /><span>Show orbits</span></label>
             <label class="switch-row" for="showTrails"><input id="showTrails" type="checkbox" /><span>Show trails</span></label>
+            <label class="switch-row" for="showGridLines"><input id="showGridLines" type="checkbox" checked /><span>Show grid lines <kbd>G</kbd></span></label>
             <label class="switch-row" for="showLabels"><input id="showLabels" type="checkbox" checked /><span>Show labels</span></label>
             <label class="switch-row" for="perfMode"><input id="perfMode" type="checkbox" /><span>Performance mode</span></label>
           </div>
@@ -96,7 +97,7 @@
             </div>
             <details class="gesture-guide">
               <summary>Touch & keyboard guide</summary>
-              <p>One finger: rotate the system. Two fingers: pinch to zoom. Drag with a mouse to rotate and scroll to zoom. Press Space to pause the orbits and H to toggle the controls.</p>
+              <p>One finger: rotate the system. Two fingers: pinch to zoom. Drag with a mouse to rotate and scroll to zoom. Press Space to pause. Use G for grid lines, O for orbits, T for trails, L for labels, and H for controls.</p>
             </details>
           </div>
           <div class="button-row">
@@ -125,7 +126,7 @@
               <div class="distance-row"><span>Uranus <small>19.189115 AU</small></span><strong>2,870,658,186 km</strong></div>
               <div class="distance-row"><span>Neptune <small>30.069844 AU</small></span><strong>4,498,396,441 km</strong></div>
             </div>
-            <p class="distance-footnote">Both views preserve linear AU distances. Planet display radii use a compressed visual mapping; measured diameters are shown in each profile. The Moon's displayed separation is enlarged.</p>
+            <p class="distance-footnote">Orbital positions are linear in AU and preserve the real mean Sun distances. Planet and Sun display sizes are enlarged for visibility, so this is not a size-to-distance scale model. The Moon's displayed separation is enlarged too.</p>
           </details>
         </section>
 
@@ -145,23 +146,53 @@
           <p id="deepSpaceNotice" class="helper-text">AU distances remain linear. Particle and spacecraft markers are enlarged; the Oort Cloud and heliosphere surfaces are conceptual.</p>
         </section>
 
-        <section class="panel audio-panel" aria-label="Audio controls">
-          <div class="panel-heading"><span>AMBIENCE</span><span class="audio-indicator" aria-hidden="true"></span></div>
-          <label class="sr-only" for="audioSelect">Choose background music</label>
-          <select id="audioSelect" class="audio-select">
-            <option value="/audio/Cornfield_Chase.mp3">Cornfield Chase</option>
-            <option value="/audio/Hear_Music.mp3">Hear Music</option>
-            <option value="/audio/Space.mp3">Space</option>
-          </select>
-          <div class="button-row audio-buttons">
-            <button id="audioPlay" class="button button-primary" type="button">▶ Play</button>
-            <button id="audioPause" class="button button-secondary" type="button">Pause</button>
-          </div>
-          <p id="audioStatus" class="helper-text" aria-live="polite">Audio is off. Press Play to start.</p>
+        <section class="audio-mini-panel" aria-label="NEON background soundtrack">
+          <div class="audio-mini-copy"><span class="audio-mini-title">NEON SOUNDTRACK</span><span class="audio-mini-subtitle">Original space ambience</span></div>
+          <button id="audioToggle" class="audio-toggle" type="button" aria-pressed="false">Play ambience</button>
+          <p id="audioStatus" class="sr-only" aria-live="polite">Starting the NEON soundtrack.</p>
         </section>
-
+        <details class="patch-notes">
+          <summary><span class="patch-notes-heading">RELEASE NOTES</span><span class="patch-version-badge">V5.0</span></summary>
+          <div class="patch-notes-content">
+            <div class="patch-current"><span class="patch-kicker">CURRENT RELEASE · 21 DEC 2026</span><strong>NEON SYSTEM V5 — STELLAR</strong><p>A more personal, polished and explorable Solar System experience. Distances remain linear in AU; display sizes are clearly identified as visual enhancements.</p></div>
+            <section class="patch-entry"><h3>V5.0 · The personal release</h3><ul>
+              <li>Added the original <em>neonsystem.mp3</em> soundtrack with looping playback, a quiet one-button pause/resume control and browser-autoplay fallback.</li>
+              <li>Replaced the initials tile with the project's <em>bg.jpg</em> artwork.</li>
+              <li>Improved focus-object camera framing and removed a recursive exploration/focus event.</li>
+              <li>Added an independent grid-line toggle. Cinematic PNG exports hide those lines and include a discreet NEON signature.</li>
+              <li>Added live view/focus context, keyboard shortcuts and a compact Connect with Me menu.</li>
+              <li>Clarified the difference between linear orbital distances and enlarged display sizes.</li>
+            </ul></section>
+            <section class="patch-entry"><h3>V4 · Beyond Neptune &amp; mobile exploration</h3><ul>
+              <li>Added the asteroid belt, Kuiper Belt, scattered disk, heliosphere, Oort Cloud concept and Proxima Centauri distance reference.</li>
+              <li>Added the interstellar scale journey, Voyager 1 and 2 markers, Pale Blue Dot stop and Voyager Mission Control snapshot.</li>
+              <li>Added the installable PWA, mobile touch rotation and pinch zoom, search, random exploration, light-time readout and shareable view links.</li>
+              <li>Improved the Canvas 2D compatibility path and mobile interaction safeguards.</li>
+            </ul></section>
+            <section class="patch-entry"><h3>V3 · Planetary exploration</h3><ul>
+              <li>Introduced close-up planet exploration, eased camera transitions, planet fact sheets and physical-property profiles.</li>
+              <li>Added procedural 3D nebula layers, parallax star fields, atmospheric rims, Earth clouds, Saturn's rings and planetary surface details.</li>
+              <li>Added responsive controls and performance mode for lower-powered devices.</li>
+            </ul></section>
+            <section class="patch-entry"><h3>V2 · The 3D scientific foundation</h3><ul>
+              <li>Moved the visualizer into a modular Vite and Three.js architecture.</li>
+              <li>Introduced textured 3D worlds, NASA-referenced mean orbital distances in AU, elliptical paths and orbital inclinations.</li>
+              <li>Added distance readouts and separate Full System and Inner System camera framing without changing orbital coordinates.</li>
+            </ul></section>
+            <section class="patch-entry"><h3>V1 · The first orbit</h3><ul><li>The original NEON System visualizer: the first interactive Solar System scene and the foundation for the later 3D rebuild.</li></ul></section>
+            <section class="patch-entry patch-feature-list"><h3>What NEON includes today</h3><p>Full, Inner and Extended linear-AU views; orbit and trail controls; pause, time scale and zoom; labels and focus selection; planet search and random discovery; light-travel-time readout; shareable views; close-up exploration and scientific profiles; textured Sun, planets and Moon; atmospheric and surface details; procedural nebulae and layered stars; asteroid and Kuiper belts; scattered disk; heliosphere and solar-wind streamlines; Voyager markers and mission snapshot; Pale Blue Dot; conceptual Oort Cloud; Proxima Centauri reference; mobile gestures; performance mode; PNG export; installable PWA; WebGL renderer with Canvas 2D fallback.</p></section>
+            <section class="patch-roadmap"><span class="patch-kicker">UP NEXT · V5 HOLIDAY ROADMAP</span><strong>STELLAR UPDATE FOR CHRISTMAS</strong><p>The next V5 drop is planned to bring another round of scientific-detail refinements, deeper mission context and carefully tuned mobile and export polish. Roadmap items are plans, not features already shipped.</p></section>
+            <p class="developer-note">“THANKS FOR SHOWING UP! DO FOLLOW ME, AND CHECK MY OTHER WORK.”</p>
+          </div>
+        </details>
         <footer class="sidebar-footer">
           <p>Made with <span class="accent-text">curiosity</span> by A. Rakesh</p>
+          <details class="connect-menu"><summary>CONNECT WITH ME <span aria-hidden="true">↗</span></summary>
+            <div class="connect-links">
+              <a href="https://discord.com/users/1413816839846236280" target="_blank" rel="noopener noreferrer">Discord ↗</a>
+              <a href="https://x.com/overfitsapien" target="_blank" rel="noopener noreferrer">X ↗</a>
+            </div>
+          </details>
         </footer>
       </aside>
 
@@ -172,7 +203,7 @@
         </button>
         <div class="scene-status" aria-label="Scene rendering status">
           <span class="scene-status-light" aria-hidden="true"></span>
-          <span class="scene-status-copy">ORBITAL SIMULATION</span>
+          <span class="scene-status-copy" id="sceneModeLabel">SUN · FULL SYSTEM</span>
           <span class="scene-status-divider" aria-hidden="true"></span>
           <span class="scene-renderer-label">
             <span class="webgl-label">WEBGL / 3D</span>

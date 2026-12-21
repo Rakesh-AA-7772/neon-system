@@ -62,20 +62,7 @@ button { cursor: pointer; }
   pointer-events: none;
 }
 .sidebar-header { display: flex; align-items: center; gap: 13px; min-height: 54px; padding: 2px 4px; }
-.brand-mark {
-  display: grid;
-  flex: 0 0 46px;
-  width: 46px;
-  height: 46px;
-  place-items: center;
-  color: #08101c;
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: -1px;
-  background: linear-gradient(135deg, #64e6f5, #9c83ff 58%, #ff8dca);
-  border-radius: 14px;
-  box-shadow: 0 0 25px rgba(119, 132, 255, 0.28);
-}
+.brand-mark{display:block;flex:0 0 46px;width:46px;height:46px;object-fit:cover;border:1px solid rgba(190,211,255,.22);border-radius:14px;box-shadow:0 0 25px rgba(119,132,255,.24)}
 .brand-copy h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.45px; }
 .brand-copy p { margin: 3px 0 0; color: var(--muted); font-size: 10px; }
 .brand-copy p span { color: #b7c2e3; }
@@ -1031,3 +1018,41 @@ html[data-renderer='canvas'] .scene-status-light {
 .gesture-guide summary { color: #c4d3ef; cursor: pointer; font-weight: 700; }
 .gesture-guide p { margin: 7px 0 0; }
 @media (pointer: coarse) { #canvas { cursor: grab; } }
+
+
+/* V5 release polish */
+.audio-mini-panel{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:43px;padding:5px 5px 7px;border-bottom:1px solid rgba(145,169,230,.10)}
+.audio-mini-copy{display:flex;min-width:0;flex-direction:column;gap:3px}
+.audio-mini-title{color:#aebbd8;font-size:8px;font-weight:750;letter-spacing:1.35px}
+.audio-mini-subtitle{color:#7787a7;font-size:9px}
+.audio-toggle{flex:0 0 auto;min-height:29px;padding:5px 10px;color:#dff9ff;font-size:9px;font-weight:650;background:rgba(77,157,190,.12);border:1px solid rgba(99,211,225,.24);border-radius:8px;transition:background 160ms ease,border-color 160ms ease,transform 160ms ease}
+.audio-toggle:hover{background:rgba(77,157,190,.22);border-color:rgba(99,211,225,.48);transform:translateY(-1px)}
+.audio-toggle[aria-pressed="true"]{color:#b4c4de;background:rgba(255,255,255,.035);border-color:rgba(156,177,232,.16)}
+.connect-menu{position:relative;display:inline-block;margin-top:6px}
+.connect-menu summary{display:inline-flex;align-items:center;gap:5px;color:#8799bb;font-size:8px;font-weight:750;letter-spacing:1.1px;cursor:pointer;list-style:none;transition:color 160ms ease,letter-spacing 160ms ease}
+.connect-menu summary::-webkit-details-marker{display:none}
+.connect-menu summary:hover,.connect-menu[open] summary{color:#a9eaf3;letter-spacing:1.35px}
+.connect-links{display:flex;justify-content:center;gap:14px;margin-top:6px}
+.connect-links a{color:#b4c4e2;font-size:9px;font-weight:600;text-decoration:none;transition:color 150ms ease,transform 150ms ease}
+.connect-links a:hover{color:#72e0f1;transform:translateY(-1px)}
+.patch-notes{overflow:hidden;color:#dce7fb;background:linear-gradient(145deg,rgba(18,27,49,.68),rgba(8,14,27,.82));border:1px solid rgba(145,169,230,.14);border-radius:12px}
+.patch-notes>summary{display:flex;min-height:39px;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;cursor:pointer;list-style:none}
+.patch-notes>summary::-webkit-details-marker{display:none}
+.patch-notes[open]>summary{border-bottom:1px solid rgba(145,169,230,.12)}
+.patch-notes-heading{color:#a9b8d5;font-size:8px;font-weight:800;letter-spacing:1.3px}
+.patch-version-badge{padding:3px 7px;color:#b9f1f6;font-size:8px;font-weight:800;letter-spacing:.6px;background:rgba(73,181,201,.12);border:1px solid rgba(103,218,225,.22);border-radius:20px}
+.patch-notes-content{display:grid;gap:11px;max-height:48vh;padding:11px;overflow:auto;scrollbar-color:rgba(144,157,204,.28) transparent}
+.patch-current{display:grid;gap:5px;padding:10px;background:linear-gradient(135deg,rgba(66,111,171,.17),rgba(63,171,188,.07));border:1px solid rgba(102,195,219,.18);border-radius:9px}
+.patch-kicker{color:#79d8e8;font-size:7px;font-weight:800;letter-spacing:1.05px}
+.patch-current strong,.patch-roadmap strong{color:#edf5ff;font-family:'Space Grotesk','Inter',sans-serif;font-size:12px;letter-spacing:.1px}
+.patch-current p,.patch-entry p,.patch-roadmap p{margin:0;color:#9aabc7;font-size:8px;line-height:1.6}
+.patch-entry{padding-bottom:9px;border-bottom:1px solid rgba(145,169,230,.10)}
+.patch-entry h3{margin:0 0 6px;color:#cbd9f2;font-size:9px;font-weight:750;letter-spacing:.25px}
+.patch-entry ul{display:grid;gap:5px;margin:0;padding-left:14px;color:#91a2bf;font-size:8px;line-height:1.55}
+.patch-entry li::marker{color:#6ad5e8}
+.patch-feature-list p{color:#9eafca}
+.patch-roadmap{display:grid;gap:5px;padding:10px;background:rgba(124,99,203,.09);border:1px solid rgba(160,139,235,.18);border-radius:9px}
+.patch-roadmap .patch-kicker{color:#b9a8ff}
+.developer-note{margin:0;color:#d9e7fb;font-size:8px;font-weight:800;letter-spacing:.45px;line-height:1.6;text-align:center}
+.scene-status-copy{max-width:min(42vw,190px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:820px){.patch-notes-content{max-height:42vh}.audio-mini-panel{min-height:40px}}

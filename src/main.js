@@ -22,10 +22,9 @@ const rendererOptions = {
   onExploreChange: (bodyId) => {
     explorationHud?.setActive(bodyId);
     const focusSelect = document.getElementById('centerOn');
-    if (focusSelect) {
-      focusSelect.value = bodyId || 'sun';
-      focusSelect.dispatchEvent(new Event('change', { bubbles: true }));
-    }
+    if (focusSelect) focusSelect.value = bodyId || 'sun';
+    const worldSearch = document.getElementById('worldSearch');
+    if (worldSearch && focusSelect) worldSearch.value = focusSelect.selectedOptions[0]?.textContent.trim() || 'Sun';
   },
   onJourneyChange: (stopId) => journeyHud?.setActive(stopId),
   onZoomChange: (value) => {
@@ -57,9 +56,7 @@ if (document.documentElement.dataset.renderer === 'canvas') {
 const controls = bindControls(renderer, { onExplore: (bodyId) => explorationHud.open(bodyId) });
 const destroyAudio = setupAudio({
   audio: document.getElementById('bgAudio'),
-  select: document.getElementById('audioSelect'),
-  playButton: document.getElementById('audioPlay'),
-  pauseButton: document.getElementById('audioPause'),
+  toggleButton: document.getElementById('audioToggle'),
   status: document.getElementById('audioStatus')
 });
 

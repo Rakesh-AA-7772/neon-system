@@ -9,7 +9,7 @@ import { clamp, MAX_ORBIT_AU, TWO_PI } from './math.js';
 const GLOBAL_SPEED = 0.28;
 const MAX_TRAIL_POINTS = 72;
 const ORBIT_SEGMENTS = 144;
-const FOCUS_CAMERA_FACTOR = 0.72;
+const FOCUS_CAMERA_FACTOR = 0.11;
 const BACKGROUND_RADIUS = 1200;
 const MIN_BACKGROUND_FAR = 1800;
 
@@ -342,7 +342,7 @@ export function createSolarSystemRenderer({
   const state = {
     running: true, timeScale: 1, zoom: 1, targetZoom: 1,
     yaw: -0.12, pitch: -0.30, targetYaw: -0.12, targetPitch: -0.30,
-    centerOn: 'sun', showOrbits: true, showTrails: false,
+    centerOn: 'sun', showOrbits: true, showTrails: false, showGridLines: true,
     showLabels: true, performanceMode: false, explorationId: null, viewMode: 'full',
     exploreYaw: 0, targetExploreYaw: 0,
     explorePitch: 0.28, targetExplorePitch: 0.28,
@@ -574,7 +574,7 @@ export function createSolarSystemRenderer({
     blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false
   }));
   // Keep the corona close to the Sun instead of washing across the inner orbits.
-  sunGlow.scale.set(0.58, 0.58, 1);
+  sunGlow.scale.set(0.30, 0.30, 1);
   sunGlow.renderOrder = 3;
   systemRoot.add(sunGlow);
 
@@ -727,6 +727,14 @@ export function createSolarSystemRenderer({
     return Math.max(state.viewMode === 'inner' ? 7.5 : state.viewMode === 'extended' ? 78 : 40, fitDistance);
   }
 
+  function getFocusCameraDistance(bodyId) {
+    if (bodyId === 'sun') return baseCameraDistance;
+    const body = CELESTIAL_BODIES.find((candidate) => candidate.id === bodyId);
+    const bodyClearance = (body?.visualRadius || 0.1) * 18;
+    const contextualDistance = Math.min(baseCameraDistance * FOCUS_CAMERA_FACTOR, 6.2);
+    return Math.min(baseCameraDistance, Math.max(contextualDistance, bodyClearance));
+  }
+
   function resize() {
     if (destroyed) return;
     const rect = host.getBoundingClientRect();
@@ -856,7 +864,7 @@ export function createSolarSystemRenderer({
       focusPoint.multiplyScalar(state.zoom);
     }
     focusPoint.applyEuler(systemRoot.rotation).negate();
-    const easing = 1 - Math.exp(-deltaTime * 4.5);
+    const easing = 1 - Math.exp(-deltaTime * 8.5);
     systemRoot.position.lerp(focusPoint, easing);
   }
 
@@ -1286,7 +1294,7 @@ export function createSolarSystemRenderer({
       }
       savedOverview = null;
       baseCameraDistance = getBaseCameraDistance();
-      targetCameraDistance = baseCameraDistance * (state.centerOn === 'sun' ? 1 : FOCUS_CAMERA_FACTOR);
+      targetCameraDistance = getFocusCameraDistance(state.centerOn);
       resize();
       clearTrails();
       updateLabels();
@@ -1331,6 +1339,10 @@ export function createSolarSystemRenderer({
     setShowTrails(enabled) {
       state.showTrails = Boolean(enabled);
       if (!state.showTrails || state.explorationId) clearTrails();
+    },
+    setShowGridLines(enabled) {
+      state.showGridLines = Boolean(enabled);
+      deepSpaceSystem.setLayerVisible('grid-lines', state.showGridLines);
     },
     enterExplore(id) {
       if (!bodyGroups.has(id)) return false;
@@ -1382,7 +1394,7 @@ export function createSolarSystemRenderer({
         state.targetZoom = 1;
       }
       savedOverview = null;
-      targetCameraDistance = baseCameraDistance * (state.centerOn === 'sun' ? 1 : FOCUS_CAMERA_FACTOR);
+      targetCameraDistance = getFocusCameraDistance(state.centerOn);
       updateOrbitVisibility();
       clearTrails();
       updateLabels();
@@ -1405,7 +1417,10 @@ export function createSolarSystemRenderer({
         return;
       }
       state.centerOn = id;
-      targetCameraDistance = baseCameraDistance * (id === 'sun' ? 1 : FOCUS_CAMERA_FACTOR);
+      state.zoom = 1;
+      state.targetZoom = 1;
+      onZoomChange?.(1);
+      targetCameraDistance = getFocusCameraDistance(id);
       resize();
     },
     setPerformanceMode(enabled) {
@@ -1441,6 +1456,8 @@ export function createSolarSystemRenderer({
       onExploreChange?.(null);
       state.showOrbits = true;
       state.showTrails = false;
+      state.showGridLines = true;
+      deepSpaceSystem.setLayerVisible('grid-lines', true);
       state.showLabels = true;
       targetCameraDistance = baseCameraDistance;
       if (state.performanceMode) {
@@ -1467,6 +1484,8 @@ export function createSolarSystemRenderer({
       });
       const pixels = new Uint8Array(exportWidth * exportHeight * 4);
       const previousTarget = renderer.getRenderTarget();
+      const restoreGridLines = state.showGridLines;
+      deepSpaceSystem.setLayerVisible('grid-lines', false);
 
       try {
         renderer.setRenderTarget(target);
@@ -1478,6 +1497,7 @@ export function createSolarSystemRenderer({
       } finally {
         renderer.setRenderTarget(previousTarget);
         target.dispose();
+        deepSpaceSystem.setLayerVisible('grid-lines', restoreGridLines);
       }
 
       const output = document.createElement('canvas');
@@ -1496,7 +1516,7 @@ export function createSolarSystemRenderer({
 
       if (state.showLabels) {
         const pixelRatio = renderer.getPixelRatio();
-        context.font = `${Math.round(10 * pixelRatio)}px Poppins, sans-serif`;
+        context.font = Math.round(10 * pixelRatio) + 'px Poppins, sans-serif';
         context.textBaseline = 'middle';
         for (const position of labelPositions.values()) {
           context.fillStyle = 'rgba(0,0,0,0.8)';
@@ -1505,6 +1525,26 @@ export function createSolarSystemRenderer({
           context.fillText(position.text, (position.x + 8) * pixelRatio, position.y * pixelRatio);
         }
       }
+      const pixelRatio = renderer.getPixelRatio();
+      const footerHeight = Math.round(38 * pixelRatio);
+      const footer = context.createLinearGradient(0, exportHeight - footerHeight, 0, exportHeight);
+      footer.addColorStop(0, 'rgba(4, 8, 19, 0)');
+      footer.addColorStop(1, 'rgba(4, 8, 19, 0.88)');
+      context.fillStyle = footer;
+      context.fillRect(0, exportHeight - footerHeight, exportWidth, footerHeight);
+      context.textBaseline = 'middle';
+      context.textAlign = 'left';
+      context.font = '700 ' + Math.round(10 * pixelRatio) + 'px "Space Grotesk", sans-serif';
+      context.fillStyle = 'rgba(236, 244, 255, 0.94)';
+      context.fillText('NEON SYSTEM', Math.round(18 * pixelRatio), exportHeight - Math.round(15 * pixelRatio));
+      context.font = Math.round(7 * pixelRatio) + 'px Inter, sans-serif';
+      context.fillStyle = 'rgba(174, 192, 220, 0.76)';
+      context.fillText('SOLAR SYSTEM EXPLORER  ·  LINEAR AU POSITIONS', Math.round(18 * pixelRatio), exportHeight - Math.round(5 * pixelRatio));
+      context.textAlign = 'right';
+      context.font = '600 ' + Math.round(8 * pixelRatio) + 'px Inter, sans-serif';
+      context.fillStyle = 'rgba(191, 207, 232, 0.84)';
+      context.fillText('A. RAKESH', exportWidth - Math.round(18 * pixelRatio), exportHeight - Math.round(10 * pixelRatio));
+      context.textAlign = 'left';
 
       const link = document.createElement('a');
       link.href = output.toDataURL('image/png');

@@ -23,6 +23,7 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
     centerOn: 'sun',
     showOrbits: true,
     showTrails: false,
+    showGridLines: true,
     showLabels: true,
     performanceMode: false,
     explorationId: null,
@@ -490,6 +491,7 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
     },
     setShowOrbits(enabled) { state.showOrbits = Boolean(enabled); },
     setShowTrails(enabled) { state.showTrails = Boolean(enabled); },
+    setShowGridLines(enabled) { state.showGridLines = Boolean(enabled); },
     setShowLabels(enabled) { state.showLabels = Boolean(enabled); },
     setCenterOn(id) {
       if (state.explorationId) this.enterExplore(id);
@@ -532,13 +534,37 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
       onExploreChange?.(null);
       state.showOrbits = true;
       state.showTrails = false;
+      state.showGridLines = true;
       state.showLabels = true;
       state.performanceMode = false;
       for (const key of Object.keys(trails)) trails[key] = [];
     },
     saveImage() {
+      const output = document.createElement('canvas');
+      output.width = canvas.width; output.height = canvas.height;
+      const outputContext = output.getContext('2d');
+      if (!outputContext) return;
+      outputContext.drawImage(canvas, 0, 0);
+      const pixelRatio = output.width / Math.max(1, width);
+      const footerHeight = Math.round(38 * pixelRatio);
+      const footer = outputContext.createLinearGradient(0, output.height - footerHeight, 0, output.height);
+      footer.addColorStop(0, 'rgba(4, 8, 19, 0)');
+      footer.addColorStop(1, 'rgba(4, 8, 19, 0.88)');
+      outputContext.fillStyle = footer;
+      outputContext.fillRect(0, output.height - footerHeight, output.width, footerHeight);
+      outputContext.textBaseline = 'middle'; outputContext.textAlign = 'left';
+      outputContext.font = '700 ' + Math.round(10 * pixelRatio) + 'px "Space Grotesk", sans-serif';
+      outputContext.fillStyle = 'rgba(236, 244, 255, 0.94)';
+      outputContext.fillText('NEON SYSTEM', Math.round(18 * pixelRatio), output.height - Math.round(15 * pixelRatio));
+      outputContext.font = Math.round(7 * pixelRatio) + 'px Inter, sans-serif';
+      outputContext.fillStyle = 'rgba(174, 192, 220, 0.76)';
+      outputContext.fillText('SOLAR SYSTEM EXPLORER  ·  LINEAR AU POSITIONS', Math.round(18 * pixelRatio), output.height - Math.round(5 * pixelRatio));
+      outputContext.textAlign = 'right';
+      outputContext.font = '600 ' + Math.round(8 * pixelRatio) + 'px Inter, sans-serif';
+      outputContext.fillStyle = 'rgba(191, 207, 232, 0.84)';
+      outputContext.fillText('A. RAKESH', output.width - Math.round(18 * pixelRatio), output.height - Math.round(10 * pixelRatio));
       const link = document.createElement('a');
-      link.href = canvas.toDataURL('image/png');
+      link.href = output.toDataURL('image/png');
       link.download = 'neon-system-solar-view.png';
       link.click();
     },

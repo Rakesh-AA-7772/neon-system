@@ -1,4 +1,4 @@
-const CACHE_NAME = "neon-system-pwa-v1";
+const CACHE_NAME = "neon-system-pwa-v5";
 const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install",(event) => {

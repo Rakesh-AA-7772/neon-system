@@ -8,9 +8,9 @@
  * Orbit positions use one linear AU scale. Visual body radii and the Moon's
  * displayed Earth separation are enlarged independently for visibility.
  */
-// Display radii use a deliberately compressed mapping derived from measured
-// physical radii. Orbital positions remain linear in AU; a literal diameter-to-
-// orbit scale would make the planets effectively invisible in a full-system view.
+// Planet display radii use a deliberately compressed mapping derived from
+// measured physical radii. The Sun uses a restrained marker size for legibility.
+// Orbital positions remain linear in AU; displayed body sizes are not to scale.
 const EARTH_MEAN_RADIUS_KM = 6371;
 const EARTH_DISPLAY_RADIUS = 0.105;
 const displayRadiusFromPhysicalRadius = (radiusKm) =>
@@ -20,7 +20,7 @@ export const CELESTIAL_BODIES = Object.freeze([
   {
     id: 'sun', name: 'Sun', kind: 'star', distAU: 0, distanceKm: 0,
     physicalRadiusKm: 695700, diameterKm: 1391400, massEarth: 332946, gravityMps2: 274, densityKgM3: 1408,
-    visualRadius: displayRadiusFromPhysicalRadius(695700), color: '#ffcc66', speed: 0, orbitalPeriodDays: 0,
+    visualRadius: 0.145, color: '#ffcc66', speed: 0, orbitalPeriodDays: 0,
     orbitalEccentricity: 0, orbitalInclinationDeg: 0, axialTiltDeg: 7.25,
     rotationPeriodHours: 609.12, texture: '/textures/sun.jpg',
     description: 'The Sun is the star at the center of our Solar System. Its gravity holds the system together, and its light and heat make life on Earth possible.',

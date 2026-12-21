@@ -11,7 +11,9 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
   const zoomValue = $('zoomValue');
   const showOrbits = $('showOrbits');
   const showTrails = $('showTrails');
+  const showGridLines = $('showGridLines');
   const showLabels = $('showLabels');
+  const sceneModeLabel = $('sceneModeLabel');
   const centerOn = $('centerOn');
   const performanceMode = $('perfMode');
   const resetButton = $('resetBtn');
@@ -32,6 +34,12 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
   const shareViewButton = $('shareViewBtn');
   const lightTimeValue = $('lightTimeValue');
   let activeViewMode = 'full';
+  const syncSceneMode = () => {
+    if (!sceneModeLabel) return;
+    const viewName = { full:'FULL', inner:'INNER', extended:'EXTENDED' }[activeViewMode] || 'FULL';
+    const focusName = centerOn.selectedOptions[0]?.textContent.trim().toUpperCase() || 'SUN';
+    sceneModeLabel.textContent = `${focusName} · ${viewName} SYSTEM`;
+  };
   const ORBITAL_AU = {
     sun: 0, mercury: 0.387098, venus: 0.723334, earth: 1, moon: 1,
     mars: 1.523706, jupiter: 5.202873, saturn: 9.536651,
@@ -88,10 +96,12 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
   };
   const onShowOrbitsChange = () => renderer.setShowOrbits(showOrbits.checked);
   const onShowTrailsChange = () => renderer.setShowTrails(showTrails.checked);
+  const onShowGridLinesChange = () => renderer.setShowGridLines?.(showGridLines.checked);
   const onShowLabelsChange = () => renderer.setShowLabels(showLabels.checked);
   const onCenterChange = () => {
     renderer.setCenterOn(centerOn.value);
     updateLightTime();
+    syncSceneMode();
     if (worldSearch && document.activeElement !== worldSearch) {
       worldSearch.value = centerOn.selectedOptions[0]?.textContent.trim() || '';
     }
@@ -162,15 +172,19 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
   const onFullSystemView = () => {
     renderer.setViewMode?.('full');
     syncViewMode('full');
+    syncSceneMode();
   };
   const onInnerSystemView = () => {
     renderer.setViewMode?.('inner');
     syncViewMode('inner');
+    syncSceneMode();
   };
   const onExtendedSystemView = () => {
     renderer.setViewMode?.('extended');
     syncViewMode('extended');
+    syncSceneMode();
   };
+  showGridLines.addEventListener('change', onShowGridLinesChange);
   const layerListeners = deepSpaceToggles.map(({ input, layerId }) => {
     const handler = () => renderer.setDeepSpaceLayer?.(layerId, input.checked);
     input.addEventListener('change', handler);
@@ -186,6 +200,8 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
     zoomValue.textContent = '1.00';
     showOrbits.checked = true;
     showTrails.checked = false;
+    showGridLines.checked = true;
+    renderer.setShowGridLines?.(true);
     showLabels.checked = true;
     centerOn.value = 'sun';
     if (worldSearch) worldSearch.value = 'Sun';
@@ -197,6 +213,7 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
     }
     syncViewMode('full');
     syncZoom(1);
+    syncSceneMode();
   };
 
   const onKeyDown = (event) => {
@@ -210,6 +227,15 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
       pause.checked = !pause.checked;
       onPauseChange();
     }
+    if (!isTyping && !event.repeat) {
+      const shortcutInputs = { KeyG:showGridLines, KeyO:showOrbits, KeyT:showTrails, KeyL:showLabels };
+      const input = shortcutInputs[event.code];
+      if (input) {
+        event.preventDefault();
+        input.checked = !input.checked;
+        input.dispatchEvent(new Event('change', { bubbles:true }));
+      }
+    }
     if ((event.key === 'h' || event.key === 'H') && !isTyping) toggleSidebar();
   };
 
@@ -220,6 +246,7 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
   zoom.addEventListener('input', onZoomInput);
   showOrbits.addEventListener('change', onShowOrbitsChange);
   showTrails.addEventListener('change', onShowTrailsChange);
+  showGridLines.addEventListener('change', onShowGridLinesChange);
   showLabels.addEventListener('change', onShowLabelsChange);
   centerOn.addEventListener('change', onCenterChange);
   performanceMode.addEventListener('change', onPerformanceChange);
@@ -240,20 +267,21 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
   const sharedFocus = sharedParams.get('focus');
   const sharedView = sharedParams.get('view');
   const sharedZoom = Number(sharedParams.get('zoom'));
+  if (['full', 'inner', 'extended'].includes(sharedView)) {
+    renderer.setViewMode(sharedView);
+    syncViewMode(sharedView);
+  }
   if (sharedFocus && [...centerOn.options].some((option) => option.value === sharedFocus)) {
     centerOn.value = sharedFocus;
     renderer.setCenterOn(sharedFocus);
     if (worldSearch) worldSearch.value = centerOn.selectedOptions[0]?.textContent.trim() || '';
-  }
-  if (['full', 'inner', 'extended'].includes(sharedView)) {
-    renderer.setViewMode(sharedView);
-    syncViewMode(sharedView);
   }
   if (Number.isFinite(sharedZoom) && sharedZoom >= 0.5 && sharedZoom <= 10) {
     zoom.value = String(sharedZoom);
     renderer.setZoom(sharedZoom);
   }
   updateLightTime();
+  syncSceneMode();
   applyResponsiveSidebar();
   onTimeScaleInput();
   onZoomInput();
@@ -268,6 +296,7 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
       zoom.removeEventListener('input', onZoomInput);
       showOrbits.removeEventListener('change', onShowOrbitsChange);
       showTrails.removeEventListener('change', onShowTrailsChange);
+      showGridLines.removeEventListener('change', onShowGridLinesChange);
       showLabels.removeEventListener('change', onShowLabelsChange);
       centerOn.removeEventListener('change', onCenterChange);
       performanceMode.removeEventListener('change', onPerformanceChange);

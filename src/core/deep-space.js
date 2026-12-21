@@ -222,6 +222,8 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
   }
   const windGeometry = new THREE.BufferGeometry();
   windGeometry.setAttribute('position', new THREE.Float32BufferAttribute(windSegments, 3));
+  const gridLinesGroup = new THREE.Group();
+  gridLinesGroup.name = 'Solar-wind field lines · optional visual overlay';
   const windLines = new THREE.LineSegments(
     windGeometry,
     new THREE.LineBasicMaterial({
@@ -231,7 +233,9 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
   );
   windLines.name = 'Solar-wind streamlines · schematic explanatory paths';
   windLines.frustumCulled = false;
-  heliosphereGroup.add(windLines);
+  gridLinesGroup.add(windLines);
+  root.add(gridLinesGroup);
+  layerGroups.set('grid-lines', gridLinesGroup);
 
   root.add(heliosphereGroup);
   layerGroups.set('heliosphere', heliosphereGroup);

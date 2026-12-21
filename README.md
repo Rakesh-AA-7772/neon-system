@@ -26,8 +26,9 @@ A cinematic, interactive Solar System visualizer built with Vite and Three.js.
 - Performance mode with reduced sphere detail, fewer stars, disabled atmosphere layers, 1.0 pixel ratio and a 30 FPS cap
 - No real-time shadows or post-processing effects
 - WebGL 2 renderer with a Canvas 2D compatibility fallback
-- Optional background audio (starts only after pressing Play)
-- PNG export of the rendered view and responsive mobile controls
+- Original NEON background soundtrack with looped playback, autoplay-policy fallback and a compact pause/resume control
+- Cinematic PNG export with an optional field-line overlay in the live scene and a clean, branded image export
+- Responsive mobile controls, touch rotation and pinch zoom
 
 ## Scientific scale notes
 
@@ -154,3 +155,26 @@ Additional NASA references:
 - NASA, [Voyager Vital Signs Table](https://science.nasa.gov/specials/apps/voyager-vital-signs/table/)
 - NASA, [Where Are Voyager 1 and 2 Now?](https://science.nasa.gov/mission/voyager/where-are-voyager-1-and-voyager-2-now/)
 - NASA, [Components of the Heliosphere](https://science.nasa.gov/learn/heat/resource/components-of-the-heliosphere/)
+
+
+## Version 5 release — 21 December 2026
+
+NEON System V5 adds the original `public/neonsystem.mp3` soundtrack, a branded `bg.jpg` sidebar mark, improved focus-object camera framing, an independent solar-wind field-line visibility control, clean cinematic PNG exports and a compact Connect with Me menu. The scene status now reports the active focus and view mode, and keyboard shortcuts are available for grid lines (G), orbits (O), trails (T), labels (L), animation pause (Space) and the sidebar (H).
+
+### V5 scientific scale clarification
+
+Planetary orbital coordinates continue to use the same linear AU conversion and NASA-referenced mean Sun distances. No inner orbit has been compressed, expanded or logarithmically remapped. The Sun and planets use enlarged display radii for visibility, so rendered body diameters are not on the same physical scale as the orbital distances. The Sun's visual marker and corona have been reduced to help the inner planets remain visually distinct. The schematic solar-wind streamlines can be hidden independently and are omitted from PNG exports.
+
+### Version history
+
+- **V1 — First orbit:** the original interactive Solar System visualizer and the foundation for the later rebuild.
+- **V2 — 3D scientific foundation:** modular Vite/Three.js architecture, textured celestial bodies, NASA-referenced AU distances and elliptical/inclined orbit paths.
+- **V3 — Planetary exploration:** close-up camera exploration, scientific fact sheets, physical-property profiles, procedural 3D space, atmospheric and surface details, and performance-aware rendering.
+- **V4 — Beyond Neptune:** asteroid and Kuiper Belt layers, heliosphere and Voyager context, interstellar scale journey, Pale Blue Dot, PWA installation, mobile gestures, search, light-time readouts and shareable views.
+- **V5 — Stellar release:** original NEON ambience, updated identity, more reliable focus framing, field-line toggle, cinematic exports, live scene context, keyboard shortcuts and developer links.
+
+### Upcoming V5 holiday roadmap
+
+**STELLAR UPDATE FOR CHRISTMAS** is the next planned V5 drop. The roadmap is to deepen selected scientific explanations, add more mission context and continue refining mobile interaction and export presentation. These are planned improvements, not claims about features already shipped.
+
+> THANKS FOR SHOWING UP! DO FOLLOW ME, AND CHECK MY OTHER WORK.
