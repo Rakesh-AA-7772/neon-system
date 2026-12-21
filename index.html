@@ -151,41 +151,9 @@
           <button id="audioToggle" class="audio-toggle" type="button" aria-pressed="false">Play ambience</button>
           <p id="audioStatus" class="sr-only" aria-live="polite">Starting the NEON soundtrack.</p>
         </section>
-        <details class="patch-notes">
-          <summary><span class="patch-notes-heading">RELEASE NOTES</span><span class="patch-version-badge">V5.0</span></summary>
-          <div class="patch-notes-content">
-            <div class="patch-current"><span class="patch-kicker">CURRENT RELEASE · 21 DEC 2026</span><strong>NEON SYSTEM V5 — STELLAR</strong><p>A more personal, polished and explorable Solar System experience. Distances remain linear in AU; display sizes are clearly identified as visual enhancements.</p></div>
-            <section class="patch-entry"><h3>V5.0 · The personal release</h3><ul>
-              <li>Added the original <em>neonsystem.mp3</em> soundtrack with looping playback, a quiet one-button pause/resume control and browser-autoplay fallback.</li>
-              <li>Replaced the initials tile with the project's <em>bg.jpg</em> artwork.</li>
-              <li>Improved focus-object camera framing and removed a recursive exploration/focus event.</li>
-              <li>Added an independent grid-line toggle. Cinematic PNG exports hide those lines and include a discreet NEON signature.</li>
-              <li>Added live view/focus context, keyboard shortcuts and a compact Connect with Me menu.</li>
-              <li>Clarified the difference between linear orbital distances and enlarged display sizes.</li>
-            </ul></section>
-            <section class="patch-entry"><h3>V4 · Beyond Neptune &amp; mobile exploration</h3><ul>
-              <li>Added the asteroid belt, Kuiper Belt, scattered disk, heliosphere, Oort Cloud concept and Proxima Centauri distance reference.</li>
-              <li>Added the interstellar scale journey, Voyager 1 and 2 markers, Pale Blue Dot stop and Voyager Mission Control snapshot.</li>
-              <li>Added the installable PWA, mobile touch rotation and pinch zoom, search, random exploration, light-time readout and shareable view links.</li>
-              <li>Improved the Canvas 2D compatibility path and mobile interaction safeguards.</li>
-            </ul></section>
-            <section class="patch-entry"><h3>V3 · Planetary exploration</h3><ul>
-              <li>Introduced close-up planet exploration, eased camera transitions, planet fact sheets and physical-property profiles.</li>
-              <li>Added procedural 3D nebula layers, parallax star fields, atmospheric rims, Earth clouds, Saturn's rings and planetary surface details.</li>
-              <li>Added responsive controls and performance mode for lower-powered devices.</li>
-            </ul></section>
-            <section class="patch-entry"><h3>V2 · The 3D scientific foundation</h3><ul>
-              <li>Moved the visualizer into a modular Vite and Three.js architecture.</li>
-              <li>Introduced textured 3D worlds, NASA-referenced mean orbital distances in AU, elliptical paths and orbital inclinations.</li>
-              <li>Added distance readouts and separate Full System and Inner System camera framing without changing orbital coordinates.</li>
-            </ul></section>
-            <section class="patch-entry"><h3>V1 · The first orbit</h3><ul><li>The original NEON System visualizer: the first interactive Solar System scene and the foundation for the later 3D rebuild.</li></ul></section>
-            <section class="patch-entry patch-feature-list"><h3>What NEON includes today</h3><p>Full, Inner and Extended linear-AU views; orbit and trail controls; pause, time scale and zoom; labels and focus selection; planet search and random discovery; light-travel-time readout; shareable views; close-up exploration and scientific profiles; textured Sun, planets and Moon; atmospheric and surface details; procedural nebulae and layered stars; asteroid and Kuiper belts; scattered disk; heliosphere and solar-wind streamlines; Voyager markers and mission snapshot; Pale Blue Dot; conceptual Oort Cloud; Proxima Centauri reference; mobile gestures; performance mode; PNG export; installable PWA; WebGL renderer with Canvas 2D fallback.</p></section>
-            <section class="patch-roadmap"><span class="patch-kicker">UP NEXT · V5 HOLIDAY ROADMAP</span><strong>STELLAR UPDATE FOR CHRISTMAS</strong><p>The next V5 drop is planned to bring another round of scientific-detail refinements, deeper mission context and carefully tuned mobile and export polish. Roadmap items are plans, not features already shipped.</p></section>
-            <p class="developer-note">“THANKS FOR SHOWING UP! DO FOLLOW ME, AND CHECK MY OTHER WORK.”</p>
-          </div>
-        </details>
+        
         <footer class="sidebar-footer">
+          <button class="patch-launch" type="button" data-open-patch-notes aria-haspopup="dialog">PATCH NOTES <span>V5.0 ↗</span></button>
           <p>Made with <span class="accent-text">curiosity</span> by A. Rakesh</p>
           <details class="connect-menu"><summary>CONNECT WITH ME <span aria-hidden="true">↗</span></summary>
             <div class="connect-links">
@@ -354,6 +322,45 @@
         </section>
       </div>
 
+      <div id="patchNotesModal" class="patch-modal" role="presentation" hidden>
+        <section class="patch-dialog" role="dialog" aria-modal="true" aria-labelledby="patchDialogTitle">
+          <header class="patch-dialog-header">
+            <div><span class="patch-kicker">NEON SYSTEM / RELEASE ARCHIVE</span><h2 id="patchDialogTitle">PATCH NOTES</h2><p>Every orbit, every iteration.</p></div>
+            <button id="patchNotesClose" class="patch-close" type="button" aria-label="Close patch notes">×</button>
+          </header>
+          <div class="patch-notes-content">
+            <div class="patch-current"><span class="patch-kicker">CURRENT RELEASE · 21 DEC 2026</span><strong>NEON SYSTEM V5 — STELLAR</strong><p>A more personal, polished and explorable Solar System experience. Distances remain linear in AU; display sizes are clearly identified as visual enhancements.</p></div>
+            <section class="patch-entry"><h3>V5.0 · The personal release</h3><ul>
+              <li>Added the original <em>neonsystem.mp3</em> soundtrack with looping playback, a quiet one-button pause/resume control and browser-autoplay fallback.</li>
+              <li>Replaced the initials tile with the project's <em>bg.jpg</em> artwork.</li>
+              <li>Improved focus-object camera framing and removed a recursive exploration/focus event.</li>
+              <li>Added an independent grid-line toggle. Cinematic PNG exports hide those lines and include a discreet NEON signature.</li>
+              <li>Added live view/focus context, keyboard shortcuts and a compact Connect with Me menu.</li>
+              <li>Clarified the difference between linear orbital distances and enlarged display sizes.</li>
+            </ul></section>
+            <section class="patch-entry"><h3>V4 · Beyond Neptune &amp; mobile exploration</h3><ul>
+              <li>Added the asteroid belt, Kuiper Belt, scattered disk, heliosphere, Oort Cloud concept and Proxima Centauri distance reference.</li>
+              <li>Added the interstellar scale journey, Voyager 1 and 2 markers, Pale Blue Dot stop and Voyager Mission Control snapshot.</li>
+              <li>Added the installable PWA, mobile touch rotation and pinch zoom, search, random exploration, light-time readout and shareable view links.</li>
+              <li>Improved the Canvas 2D compatibility path and mobile interaction safeguards.</li>
+            </ul></section>
+            <section class="patch-entry"><h3>V3 · Planetary exploration</h3><ul>
+              <li>Introduced close-up planet exploration, eased camera transitions, planet fact sheets and physical-property profiles.</li>
+              <li>Added procedural 3D nebula layers, parallax star fields, atmospheric rims, Earth clouds, Saturn's rings and planetary surface details.</li>
+              <li>Added responsive controls and performance mode for lower-powered devices.</li>
+            </ul></section>
+            <section class="patch-entry"><h3>V2 · The 3D scientific foundation</h3><ul>
+              <li>Moved the visualizer into a modular Vite and Three.js architecture.</li>
+              <li>Introduced textured 3D worlds, NASA-referenced mean orbital distances in AU, elliptical paths and orbital inclinations.</li>
+              <li>Added distance readouts and separate Full System and Inner System camera framing without changing orbital coordinates.</li>
+            </ul></section>
+            <section class="patch-entry"><h3>V1 · The first orbit</h3><ul><li>The original NEON System visualizer: the first interactive Solar System scene and the foundation for the later 3D rebuild.</li></ul></section>
+            <section class="patch-entry patch-feature-list"><h3>What NEON includes today</h3><p>Full, Inner and Extended linear-AU views; orbit and trail controls; pause, time scale and zoom; labels and focus selection; planet search and random discovery; light-travel-time readout; shareable views; close-up exploration and scientific profiles; textured Sun, planets and Moon; atmospheric and surface details; procedural nebulae and layered stars; asteroid and Kuiper belts; scattered disk; heliosphere and solar-wind streamlines; Voyager markers and mission snapshot; Pale Blue Dot; conceptual Oort Cloud; Proxima Centauri reference; mobile gestures; performance mode; PNG export; installable PWA; WebGL renderer with Canvas 2D fallback.</p></section>
+            <section class="patch-roadmap"><span class="patch-kicker">UP NEXT · V5 HOLIDAY ROADMAP</span><strong>STELLAR UPDATE FOR CHRISTMAS</strong><p>The next V5 drop is planned to bring another round of scientific-detail refinements, deeper mission context and carefully tuned mobile and export polish. Roadmap items are plans, not features already shipped.</p></section>
+            <p class="developer-note">“THANKS FOR SHOWING UP! DO FOLLOW ME, AND CHECK MY OTHER WORK.”</p>
+          </div>
+        </section>
+      </div>
       <audio id="bgAudio" loop preload="none"></audio>
     </main>
     <script type="module" src="/src/main.js"></script>

@@ -1056,3 +1056,117 @@ html[data-renderer='canvas'] .scene-status-light {
 .developer-note{margin:0;color:#d9e7fb;font-size:8px;font-weight:800;letter-spacing:.45px;line-height:1.6;text-align:center}
 .scene-status-copy{max-width:min(42vw,190px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:820px){.patch-notes-content{max-height:42vh}.audio-mini-panel{min-height:40px}}
+
+
+/* V5.1 — always-visible release archive */
+#sidebar .patch-launch {
+  display:flex;
+  flex:0 0 auto;
+  width:100%;
+  min-height:38px;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin:0 0 9px;
+  padding:8px 11px;
+  color:#e6f6ff;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:1.35px;
+  text-align:left;
+  background:linear-gradient(105deg,rgba(61,142,185,.18),rgba(112,92,211,.14));
+  border:1px solid rgba(112,204,232,.30);
+  border-radius:9px;
+  cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 4px 18px rgba(45,97,169,.10);
+  transition:border-color 160ms ease,background 160ms ease,transform 160ms ease;
+}
+#sidebar .patch-launch span {
+  color:#a9eaf3;
+  font-size:8px;
+  letter-spacing:.6px;
+}
+#sidebar .patch-launch:hover {
+  background:linear-gradient(105deg,rgba(61,142,185,.27),rgba(112,92,211,.23));
+  border-color:rgba(112,220,244,.55);
+  transform:translateY(-1px);
+}
+#patchNotesModal[hidden] { display:none !important; }
+.patch-modal {
+  position:fixed;
+  inset:0;
+  z-index:120;
+  display:grid;
+  place-items:center;
+  padding:clamp(10px,3vw,28px);
+  background:rgba(2,5,15,.78);
+  backdrop-filter:blur(14px);
+}
+.patch-dialog {
+  display:flex;
+  width:min(760px,100%);
+  max-height:min(88dvh,900px);
+  flex-direction:column;
+  overflow:hidden;
+  color:#e7efff;
+  background:linear-gradient(150deg,rgba(15,24,45,.99),rgba(5,10,22,.99));
+  border:1px solid rgba(133,171,236,.24);
+  border-radius:17px;
+  box-shadow:0 28px 100px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,255,255,.045);
+}
+.patch-dialog-header {
+  display:flex;
+  flex:0 0 auto;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:16px;
+  padding:19px 21px 15px;
+  border-bottom:1px solid rgba(145,169,230,.14);
+}
+.patch-dialog-header h2 {
+  margin:5px 0 2px;
+  color:#f2f7ff;
+  font-family:'Space Grotesk','Inter',sans-serif;
+  font-size:22px;
+  letter-spacing:-.5px;
+}
+.patch-dialog-header p {
+  margin:0;
+  color:#879bbd;
+  font-size:10px;
+}
+.patch-close {
+  display:grid;
+  flex:0 0 34px;
+  width:34px;
+  height:34px;
+  place-items:center;
+  color:#dce9ff;
+  font-size:23px;
+  background:rgba(255,255,255,.045);
+  border:1px solid rgba(160,181,230,.18);
+  border-radius:9px;
+  cursor:pointer;
+}
+.patch-close:hover { background:rgba(117,150,217,.14); }
+.patch-dialog .patch-notes-content {
+  flex:1 1 auto;
+  max-height:none;
+  padding:17px 21px 22px;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.patch-dialog .patch-current { padding:13px; }
+.patch-dialog .patch-current strong { font-size:15px; }
+.patch-dialog .patch-current p,
+.patch-dialog .patch-entry p,
+.patch-dialog .patch-roadmap p { font-size:10px; }
+.patch-dialog .patch-entry h3 { font-size:11px; }
+.patch-dialog .patch-entry ul { font-size:10px; gap:6px; }
+.patch-dialog .patch-kicker { font-size:8px; }
+.patch-dialog .developer-note { font-size:10px; padding:5px 0 2px; }
+@media(max-width:600px) {
+  .patch-dialog { max-height:92dvh; border-radius:13px; }
+  .patch-dialog-header { padding:15px 15px 12px; }
+  .patch-dialog .patch-notes-content { padding:13px 15px 18px; }
+}

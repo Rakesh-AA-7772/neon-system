@@ -167,6 +167,8 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
   
   const heliosphereGroup = new THREE.Group();
   heliosphereGroup.name = 'Heliosphere boundaries · conceptual model';
+  const gridLinesGroup = new THREE.Group();
+  gridLinesGroup.name = 'Heliosphere wireframes and solar-wind streamlines · optional overlay';
   function addHeliosphereShell({ xAU, yAU, zAU, color, opacity, name }) {
     const shell = new THREE.Mesh(
       new THREE.SphereGeometry(1, 44, 28),
@@ -178,7 +180,7 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
     shell.scale.set(xAU * MODEL_UNITS_PER_AU, yAU * MODEL_UNITS_PER_AU, zAU * MODEL_UNITS_PER_AU);
     shell.name = name;
     shell.frustumCulled = false;
-    heliosphereGroup.add(shell);
+    gridLinesGroup.add(shell);
   }
   addHeliosphereShell({
     xAU: 145, yAU: 116, zAU: 116,
@@ -222,8 +224,6 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
   }
   const windGeometry = new THREE.BufferGeometry();
   windGeometry.setAttribute('position', new THREE.Float32BufferAttribute(windSegments, 3));
-  const gridLinesGroup = new THREE.Group();
-  gridLinesGroup.name = 'Solar-wind field lines · optional visual overlay';
   const windLines = new THREE.LineSegments(
     windGeometry,
     new THREE.LineBasicMaterial({
@@ -234,10 +234,9 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
   windLines.name = 'Solar-wind streamlines · schematic explanatory paths';
   windLines.frustumCulled = false;
   gridLinesGroup.add(windLines);
-  root.add(gridLinesGroup);
-  layerGroups.set('grid-lines', gridLinesGroup);
-
+  heliosphereGroup.add(gridLinesGroup);
   root.add(heliosphereGroup);
+  layerGroups.set('grid-lines', gridLinesGroup);
   layerGroups.set('heliosphere', heliosphereGroup);
 
   const oortGroup = new THREE.Group();

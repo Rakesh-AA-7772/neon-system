@@ -60,6 +60,40 @@ const destroyAudio = setupAudio({
   status: document.getElementById('audioStatus')
 });
 
+function bindPatchNotes() {
+  const modal = document.getElementById('patchNotesModal');
+  const closeButton = document.getElementById('patchNotesClose');
+  const openButtons = [...document.querySelectorAll('[data-open-patch-notes]')];
+  if (!modal || !closeButton || !openButtons.length) return () => {};
+  let lastTrigger = null;
+  const open = (event) => {
+    lastTrigger = event.currentTarget;
+    modal.hidden = false;
+    modal.setAttribute('aria-hidden', 'false');
+    closeButton.focus();
+  };
+  const close = () => {
+    if (modal.hidden) return;
+    modal.hidden = true;
+    modal.setAttribute('aria-hidden', 'true');
+    lastTrigger?.focus();
+  };
+  const onBackdropClick = (event) => { if (event.target === modal) close(); };
+  const onKeyDown = (event) => { if (event.key === 'Escape') close(); };
+  openButtons.forEach((button) => button.addEventListener('click', open));
+  closeButton.addEventListener('click', close);
+  modal.addEventListener('click', onBackdropClick);
+  document.addEventListener('keydown', onKeyDown);
+  modal.setAttribute('aria-hidden', 'true');
+  return () => {
+    openButtons.forEach((button) => button.removeEventListener('click', open));
+    closeButton.removeEventListener('click', close);
+    modal.removeEventListener('click', onBackdropClick);
+    document.removeEventListener('keydown', onKeyDown);
+  };
+}
+const destroyPatchNotes = bindPatchNotes();
+
 window.addEventListener('pagehide', () => {
   controls.destroy();
   renderer.destroy();
@@ -67,4 +101,5 @@ window.addEventListener('pagehide', () => {
   journeyHud?.destroy();
   planetModal.destroy();
   destroyAudio();
+  destroyPatchNotes();
 }, { once: true });

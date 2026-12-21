@@ -184,7 +184,6 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
     syncViewMode('extended');
     syncSceneMode();
   };
-  showGridLines.addEventListener('change', onShowGridLinesChange);
   const layerListeners = deepSpaceToggles.map(({ input, layerId }) => {
     const handler = () => renderer.setDeepSpaceLayer?.(layerId, input.checked);
     input.addEventListener('change', handler);
