@@ -721,10 +721,11 @@ export function createSolarSystemRenderer({
       ));
     const limitingHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5))
       * Math.min(1, aspect);
-    const padding = state.viewMode === 'inner' ? 1.22 : state.viewMode === 'extended' ? 1.14 : 1.10;
+    const padding = state.viewMode === 'inner' ? 1.12 : state.viewMode === 'extended' ? 1.14 : 1.10;
     const fitDistance = (furthestAphelionAU * MODEL_UNITS_PER_AU * padding)
       / Math.max(0.05, limitingHalfFov);
-    return Math.max(state.viewMode === 'inner' ? 7.5 : state.viewMode === 'extended' ? 78 : 40, fitDistance);
+    // Tighter inner framing uses more of the canvas without changing AU coordinates.
+    return Math.max(state.viewMode === 'inner' ? 6.25 : state.viewMode === 'extended' ? 78 : 40, fitDistance);
   }
 
   function getFocusCameraDistance(bodyId) {
@@ -757,13 +758,13 @@ export function createSolarSystemRenderer({
       camera.far = Math.max(MIN_BACKGROUND_FAR, (destinationAU + extentAU) * MODEL_UNITS_PER_AU * 1.7, currentCameraDistance * 1.7);
       targetCameraDistance = activeJourneyStop
         ? destinationAU * MODEL_UNITS_PER_AU
-        : baseCameraDistance * (state.centerOn === 'sun' ? 1 : FOCUS_CAMERA_FACTOR);
+        : getFocusCameraDistance(state.centerOn);
     } else {
       camera.near = 0.1;
       camera.far = Math.max(MIN_BACKGROUND_FAR, baseCameraDistance + MAX_ORBIT_AU * MODEL_UNITS_PER_AU * 10 + 120, currentCameraDistance * 1.25);
       targetCameraDistance = state.explorationId
         ? getExplorationCameraDistance(state.explorationId) / Math.sqrt(state.exploreZoom)
-        : baseCameraDistance * (state.centerOn === 'sun' ? 1 : FOCUS_CAMERA_FACTOR);
+        : getFocusCameraDistance(state.centerOn);
     }
     camera.updateProjectionMatrix();
     const pixelRatio = state.performanceMode
@@ -1322,12 +1323,9 @@ export function createSolarSystemRenderer({
       state.viewMode = mode;
       baseCameraDistance = getBaseCameraDistance();
       if (!state.explorationId) {
-        state.centerOn = 'sun';
-        state.zoom = 1;
-        state.targetZoom = 1;
-        targetCameraDistance = baseCameraDistance;
+        // A view-mode change adjusts the camera framing, not the selected object or zoom.
+        targetCameraDistance = getFocusCameraDistance(state.centerOn);
         clearTrails();
-        onZoomChange?.(1);
       }
       resize();
       return true;

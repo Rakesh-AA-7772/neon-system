@@ -481,12 +481,8 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
     setZoom(value) { state.targetZoom = clamp(Number(value), 0.5, 10); },
     setViewMode(mode) {
       if (!['full', 'inner', 'extended'].includes(mode)) return false;
+      // View mode changes framing only; preserve the active focus and zoom.
       state.viewMode = mode;
-      if (!state.explorationId) {
-        state.centerOn = 'sun';
-        state.zoom = 1;
-        state.targetZoom = 1;
-      }
       return true;
     },
     setShowOrbits(enabled) { state.showOrbits = Boolean(enabled); },

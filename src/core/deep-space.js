@@ -297,7 +297,9 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
   layerGroups.set('oort-cloud', oortGroup);
 
   const voyagerGroup = new THREE.Group();
-  voyagerGroup.name = 'Voyager interstellar trajectories';
+  voyagerGroup.name = 'Voyager spacecraft markers';
+  const voyagerPathsGroup = new THREE.Group();
+  voyagerPathsGroup.name = 'Voyager trajectory guide lines · optional grid overlay';
   const voyagerData = [
     {
       name: 'Voyager 1',
@@ -322,13 +324,15 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
       })
     );
     path.name = `${item.name} trajectory · schematic direction`;
-    voyagerGroup.add(path);
+    voyagerPathsGroup.add(path);
     const probe = makeVoyagerProbe(item.name, item.color);
     probe.position.copy(position);
     probe.lookAt(position.clone().add(direction));
     probe.name = `${item.name} spacecraft marker · size exaggerated`;
     voyagerGroup.add(probe);
   }
+  gridLinesGroup.add(voyagerPathsGroup);
+  layerGroups.set('voyager-paths', voyagerPathsGroup);
   root.add(voyagerGroup);
   layerGroups.set('voyagers', voyagerGroup);
 
@@ -352,6 +356,13 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
       const group = layerGroups.get(layerId);
       if (!group) return false;
       group.visible = Boolean(visible);
+      // Show Voyagers controls both probe markers and their separate guide lines.
+      // The guide-line group is also nested in gridLinesGroup, so grid visibility
+      // can hide the two Sun-originating paths without hiding either spacecraft.
+      if (layerId === 'voyagers') {
+        const paths = layerGroups.get('voyager-paths');
+        if (paths) paths.visible = Boolean(visible);
+      }
       return true;
     },
     update() {},

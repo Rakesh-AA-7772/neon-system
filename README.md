@@ -178,3 +178,11 @@ Planetary orbital coordinates continue to use the same linear AU conversion and 
 **STELLAR UPDATE FOR CHRISTMAS** is the next planned V5 drop. The roadmap is to deepen selected scientific explanations, add more mission context and continue refining mobile interaction and export presentation. These are planned improvements, not claims about features already shipped.
 
 > THANKS FOR SHOWING UP! DO FOLLOW ME, AND CHECK MY OTHER WORK.
+
+
+## Version 5.1 — scale and camera refinement
+
+- The two Voyager trajectory guide lines now follow Show grid lines, while the spacecraft markers remain controlled separately by the Voyager layer checkbox.
+- Switching Full, Inner and Extended view modes preserves the selected focus object and zoom. The Inner view uses more of the canvas while retaining the same linear AU positions.
+- The Moon's displayed radius is now exactly 1/3.7 of Earth's displayed radius. Its overview separation from Earth remains enlarged for visibility and is explicitly described as such.
+- The Sun's display marker is more prominent. Body diameters remain visually enhanced and are not presented as a single physical size-to-distance scale.

@@ -20,7 +20,7 @@ export const CELESTIAL_BODIES = Object.freeze([
   {
     id: 'sun', name: 'Sun', kind: 'star', distAU: 0, distanceKm: 0,
     physicalRadiusKm: 695700, diameterKm: 1391400, massEarth: 332946, gravityMps2: 274, densityKgM3: 1408,
-    visualRadius: 0.145, color: '#ffcc66', speed: 0, orbitalPeriodDays: 0,
+    visualRadius: 0.212, color: '#ffcc66', speed: 0, orbitalPeriodDays: 0,
     orbitalEccentricity: 0, orbitalInclinationDeg: 0, axialTiltDeg: 7.25,
     rotationPeriodHours: 609.12, texture: '/textures/sun.jpg',
     description: 'The Sun is the star at the center of our Solar System. Its gravity holds the system together, and its light and heat make life on Earth possible.',
@@ -106,12 +106,14 @@ export const CELESTIAL_BODIES = Object.freeze([
   {
     id: 'moon', name: 'Moon', kind: 'moon', parentId: 'earth',
     distAU: 0.00257, distanceKm: 384400, physicalRadiusKm: 1737.4, diameterKm: 3474.8, massEarth: 0.0123, gravityMps2: 1.62, densityKgM3: 3340,
-    visualRadius: displayRadiusFromPhysicalRadius(1737.4),
-    visualOrbitRadius: 0.42, visualDistanceAU: 0.42 / 1.15,
+    // Exact displayed radius ratio: the Moon is about 3.7 times smaller than Earth.
+    visualRadius: EARTH_DISPLAY_RADIUS / 3.7,
+    // Overview separation is enlarged for visibility; the scientific distance is distAU.
+    visualOrbitRadius: 0.42,
     color: '#cccccc', orbitalPeriodDays: 27.322,
     orbitalEccentricity: 0.0549, orbitalInclinationDeg: 5.145, axialTiltDeg: 6.68,
     rotationPeriodHours: 655.7, texture: '/textures/moon.jpg',
-    description: 'The Moon is Earth’s only natural satellite. Its average distance from Earth is about 384,400 km. Its on-screen separation is enlarged so it remains visible beside Earth.',
+    description: 'The Moon is Earth’s only natural satellite. Its average distance from Earth is about 384,400 km, and its displayed radius follows the real Earth-to-Moon size ratio. The overview separation is enlarged for visibility.',
     nasaUrl: 'https://science.nasa.gov/moon/'
   }
 ]);
