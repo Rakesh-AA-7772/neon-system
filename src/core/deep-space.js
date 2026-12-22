@@ -180,7 +180,7 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
     shell.name = name;
     shell.frustumCulled = false;
     shell.userData.baseOpacity = opacity;
-    gridLinesGroup.add(shell);
+    heliosphereGroup.add(shell);
     return shell;
   }
   const heliopauseShell = addHeliosphereShell({
