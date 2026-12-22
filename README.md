@@ -11,7 +11,7 @@ A cinematic, interactive Solar System visualizer built with Vite and Three.js.
 - Full System, Inner System and Extended System camera views; all preserve the same linear AU coordinates
 - Main asteroid belt sampled between 2.2–3.3 AU and Kuiper Belt samples between 30–50 AU, with a separate scattered-disk sample extending toward 1,000 AU
 - Approximate heliosphere boundaries, Voyager 1 and 2 position snapshots, a conceptual Oort Cloud and a Proxima Centauri distance reference
-- A camera-driven scale journey through real AU coordinates, including a 40 AU Pale Blue Dot viewpoint and the heliosheath between the heliosphere boundaries
+- A camera-driven scale journey through real AU coordinates, including a 40 AU Pale Blue Dot viewpoint, the termination shock, heliosheath and heliopause, and an interstellar-medium stage
 - Subtle explanatory solar-wind streamlines inside the existing heliosphere layer
 - A contextual Voyager Mission Control disclosure with distance, speed, radio light-time, mission elapsed clocks and instrument-state snapshot
 - Fresnel-rim atmospheric shells for Venus, Earth, Mars, Uranus and Neptune
@@ -45,6 +45,8 @@ A cinematic, interactive Solar System visualizer built with Vite and Three.js.
 - NASA, [Asteroid Facts — Main Belt](https://science.nasa.gov/solar-system/asteroids/facts/)
 - NASA, [Kuiper Belt Facts](https://science.nasa.gov/solar-system/kuiper-belt/facts/)
 - NASA, [Components of the Heliosphere](https://science.nasa.gov/learn/heat/resource/components-of-the-heliosphere/)
+- NASA, [The Milky Way Galaxy](https://science.nasa.gov/resource/the-milky-way-galaxy/)
+- NASA, [Galaxies](https://science.nasa.gov/universe/galaxies/)
 - NASA, [Oort Cloud Facts](https://science.nasa.gov/solar-system/oort-cloud/facts/)
 - NASA, [Voyager Mission Status and Locations](https://science.nasa.gov/specials/apps/voyager-vital-signs/table/)
 - NASA JPL, [Planetary Physical Parameters](https://ssd.jpl.nasa.gov/planets/phys_par.html)
@@ -80,6 +82,7 @@ public/
 src/
   core/
     deep-space.js
+    milky-way.js
     math.js
     renderer.js
     renderer-2d.js
@@ -126,16 +129,21 @@ Texture and audio files are served from `public/textures/` and `public/audio/`. 
 - The Canvas 2D compatibility renderer supports the same basic exploration flow.
 
 
-## Extended Solar System and interstellar scale journey
+## Extended Solar System, interstellar scale journey and Milky Way atlas
 
 - Planet and small-body orbital positions use one linear AU-to-scene conversion. The Extended System view frames the main Kuiper Belt through 55 AU without changing any planetary coordinates.
 - The main asteroid belt is sampled between 2.2 and 3.3 AU. Its points and named asteroid markers are enlarged for legibility; the particle sample is illustrative, static and not a census or date-specific ephemeris.
 - The Kuiper Belt is shown as a thick disk from about 30 to 50 AU. A separate, sparse scattered-disk sample extends toward 1,000 AU.
-- The termination shock (~90 AU) and heliopause (~120 AU) are approximate conceptual surfaces. The heliosphere is asymmetric and changes with direction and solar conditions; the wireframe is not a surveyed spherical wall.
-- Voyager 1 and Voyager 2 positions use the NASA mission-status snapshot dated 20 December 2026. Their heliocentric distances are the reference values; plotted directions are schematic and the spacecraft models are enlarged.
-- The Oort Cloud is an estimated, roughly spherical comet reservoir, not a directly mapped surface. The visualization illustrates a possible range of 2,000–100,000 AU and does not claim a known particle density.
+- The termination shock (~90 AU) and heliopause (~120 AU) are approximate conceptual surfaces. The heliosheath is the broad region between them. These boundaries are asymmetric and vary with direction and solar conditions; the geometry is an educational envelope, not a surveyed spherical wall.
+- The journey frames the shock, sheath and heliopause from outside the conceptual envelope so the boundaries and the intervening volume are visible. A stage highlight distinguishes the selected boundary/region; the solar-wind cavity, boundary meshes and heliosheath volume remain illustrative.
+- Voyager 1 and Voyager 2 positions use the NASA mission-status snapshot dated 20 December 2026. Both have crossed the heliopause and are in interstellar space. Their heliocentric distances are the reference values; plotted directions are schematic and spacecraft models are enlarged.
+- The interstellar-medium stop adds a sparse procedural gas-and-dust sample beyond the heliopause. It is a visual aid, not a gas-density map or plasma simulation.
+- The Oort Cloud is an estimated, roughly spherical comet reservoir, not a directly mapped surface. The visualization illustrates a possible range of 2,000–100,000 AU and does not claim a known particle density. The Voyager spacecraft are still far inside this hypothesized distant reservoir.
 - Proxima Centauri is included as a distance reference at approximately 4.24 light-years. The star marker is enlarged and is not a size model.
-- The camera journey changes only the camera target and distance. It does not compress or logarithmically remap the AU coordinates. Spacecraft and debris markers are enlarged for legibility. Small-body sample points are static illustrations rather than simulated rigid-ring motion.
+- The Milky Way stop switches to a dedicated normalized galactic coordinate frame: a central bulge, elongated stellar bar, two major spiral arms, secondary arms, the Orion Spur, and an annotated Sun location. Its synthetic stars and arm geometry are explanatory rather than a star-by-star catalogue.
+- The outward route ends at the Milky Way. The inward route zooms from the Orion Spur through Proxima Centauri, the Oort Cloud, interstellar medium, Voyager 1 and 2, heliopause, heliosheath, termination shock, Pale Blue Dot, Kuiper Belt, asteroid belt, planetary system and final Sun close-up.
+- Galactic scene units are deliberately separate from Solar System AU units. This protects the precision of the AU-based planetary and heliosphere model; the Milky Way's galaxy-wide dimensions are stated in light-years instead.
+- The camera journey does not compress or logarithmically remap AU coordinates. Spacecraft, debris and star markers are enlarged for legibility. Small-body sample points are static illustrations rather than simulated rigid-ring motion..
 
 ## Automated verification
 
@@ -173,14 +181,25 @@ Planetary orbital coordinates continue to use the same linear AU conversion and 
 - **V4 — Beyond Neptune:** asteroid and Kuiper Belt layers, heliosphere and Voyager context, interstellar scale journey, Pale Blue Dot, PWA installation, mobile gestures, search, light-time readouts and shareable views.
 - **V5 — Stellar release:** original NEON ambience, updated identity, more reliable focus framing, field-line toggle, cinematic exports, live scene context, keyboard shortcuts and developer links.
 
-### Upcoming V5 holiday roadmap
-
-**STELLAR UPDATE FOR CHRISTMAS** is the next planned V5 drop. The roadmap is to deepen selected scientific explanations, add more mission context and continue refining mobile interaction and export presentation. These are planned improvements, not claims about features already shipped.
-
 > THANKS FOR SHOWING UP! DO FOLLOW ME, AND CHECK MY OTHER WORK.
 
 
-## Version 5.1 — scale and camera refinement
+## Christmas release — NEON System v5.1 — 21 December 2026
+
+The Christmas v5.1 release expands the scale journey beyond the Voyager spacecraft and into the Milky Way. The heliosphere is now framed as a readable, layered region; the interstellar medium has its own stop; and a procedural barred-spiral Milky Way scene introduces the Galactic Centre, stellar bar, spiral-arm structure, Orion Spur and Sun location. The galaxy uses a separate normalized coordinate frame, preserving the existing linear AU model.
+
+### Inward journey
+
+At the Milky Way, the inward route follows the Orion Spur → Proxima Centauri → Oort Cloud → interstellar medium → Voyager 1 → Voyager 2 → heliopause → heliosheath → termination shock → Pale Blue Dot viewpoint → Kuiper Belt → asteroid belt → planetary system → Sun. Scroll-wheel and pinch zoom can advance through the inward route; the HUD also provides a direct start control at the galactic overview.
+
+### Rendering and science boundaries
+
+- The heliosphere boundaries are not perfect spheres; the display uses a restrained conceptual envelope to make the three regions visible, not a directional plasma model.
+- Voyager positions and mission statistics are dated snapshots, not live telemetry. Both spacecraft have crossed the heliopause, but they have not crossed the hypothesized Oort Cloud.
+- The Milky Way's stellar points, arms, Local Bubble and central-region markers are procedural explanatory geometry. They do not claim precise star catalogues, physical diameters or an exact reconstruction of galactic morphology.
+- The galaxy and Solar System use separate camera/coordinate frames because a single float-based scene cannot usefully show AU-scale planetary detail and a 100,000-light-year galactic disk at the same numerical precision.
+
+
 
 - The two Voyager trajectory guide lines now follow Show grid lines, while the spacecraft markers remain controlled separately by the Voyager layer checkbox.
 - Switching Full, Inner and Extended view modes preserves the selected focus object and zoom. The Inner view uses more of the canvas while retaining the same linear AU positions.

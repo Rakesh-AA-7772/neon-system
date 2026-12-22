@@ -4,14 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#050711" />
-    <meta name="description" content="Explore a cinematic, interactive visualization of the Solar System." />
+    <meta name="description" content="Explore the Solar System, heliosphere and Milky Way through a cinematic, science-led 3D journey." />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" sizes="192x192" href="/pwa-icon-192.svg" />
     <link rel="apple-touch-icon" href="/pwa-icon-512.jpg" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="NEON System" />
-    <title>Neon System — Solar System Visualizer</title>
+    <title>NEON System — Solar System &amp; Milky Way Explorer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -183,7 +183,7 @@
           <header class="journey-header">
             <div>
               <span class="eyebrow">NEON / DEEP SPACE NAVIGATION</span>
-              <p id="journeyStepCount" class="journey-step-count">STOP 01 / 11</p>
+              <p id="journeyStepCount" class="journey-step-count">STOP 01 / 13</p>
             </div>
             <button id="journeyClose" class="icon-button" type="button" aria-label="Exit scale journey">×</button>
           </header>
@@ -206,8 +206,12 @@
             <option value="heliopause">Heliopause · ~120 AU</option>
             <option value="voyager-2">Voyager 2 · 144.780 AU</option>
             <option value="voyager-1">Voyager 1 · 172.696 AU</option>
+            <option value="interstellar-space">Interstellar medium · beyond the heliopause</option>
             <option value="oort-cloud">Oort Cloud · estimated 2,000–100,000 AU</option>
             <option value="proxima-centauri">Proxima Centauri · 4.24 light-years</option>
+            <option value="milky-way">Milky Way · galactic overview</option>
+            <option value="orion-spur">Orion Spur · our galactic address</option>
+            <option value="sun-close">Sun · final close-up</option>
           </select>
           <p id="journeyScienceNote" class="journey-science-note"></p>
           <figure id="paleBlueDotCard" class="pale-blue-dot-card" hidden>
@@ -234,6 +238,31 @@
             </div>
             <p id="journeyRegionCaption" class="journey-region-caption"></p>
             <p class="journey-scale-caveat">Distances and boundaries vary with direction and solar conditions; the strip is not to scale.</p>
+          </section>
+
+          <section id="journeyGalacticPanel" class="journey-galactic-panel" aria-label="Milky Way structure" hidden>
+            <div class="context-kicker">GALACTIC SCALE · NORMALIZED SCIENTIFIC MODEL</div>
+            <div class="galactic-facts">
+              <div><strong>100,000+ ly</strong><span>Approximate disk width</span></div>
+              <div><strong>~26,000 ly</strong><span>Sun to Galactic Centre</span></div>
+              <div><strong>~230–240 Myr</strong><span>One solar orbit around the galaxy</span></div>
+            </div>
+            <div class="galactic-arm-key" aria-label="Milky Way regions shown">
+              <span><i class="arm-major"></i>Major arms</span>
+              <span><i class="arm-minor"></i>Minor arms</span>
+              <span><i class="arm-local"></i>Orion Spur</span>
+              <span><i class="arm-sun"></i>Sun</span>
+            </div>
+            <p id="journeyGalacticCaption" class="journey-region-caption"></p>
+            <div id="journeyHomewardRoute" class="journey-homeward-route" hidden>
+              <span class="context-kicker">HOMEWARD ZOOM</span>
+              <strong id="journeyHomewardProgress">INWARD SCALE ROUTE</strong>
+              <p>Zoom in or pinch inward at each stop to travel through the scale landmarks back to the Sun.</p>
+            </div>
+            <button id="journeyReturnHome" class="button button-primary journey-return-home" type="button">
+              <span>Begin the inward journey</span><span aria-hidden="true">↘</span>
+            </button>
+            <p class="journey-scale-caveat">The galaxy and Solar System use separate coordinate frames. Arm shapes and the Sun marker are an educational reconstruction, not a star-by-star survey.</p>
           </section>
 
           <details id="journeyMissionControl" class="journey-mission-control" hidden>
@@ -329,15 +358,23 @@
             <button id="patchNotesClose" class="patch-close" type="button" aria-label="Close patch notes">×</button>
           </header>
           <div class="patch-notes-content">
-            <div class="patch-current"><span class="patch-kicker">CURRENT RELEASE · 21 DEC 2026</span><strong>NEON SYSTEM V5.1 — SCALE &amp; CAMERA REFINEMENT</strong><p>Sharper focus behavior and clearer scale cues, while preserving the Solar System's linear AU positions.</p></div>
-            <section class="patch-entry"><h3>V5.1 · Scale and focus refinement</h3><ul>
+            <div class="patch-current"><span class="patch-kicker">CHRISTMAS RELEASE · 21 DEC 2026</span><strong>NEON SYSTEM V5.1 — FROM THE HELIOSPHERE TO THE MILKY WAY</strong><p>A deeper interstellar expedition, a dedicated barred-spiral galaxy scene, and a guided zoom back through every scale to the Sun.</p></div>
+            <section class="patch-entry"><h3>Christmas update · The interstellar frontier</h3><ul>
+              <li>Rebuilt the termination shock, heliosheath and heliopause presentation with a visible layered volume, brighter boundary surfaces and a camera frame that shows the heliosphere instead of viewing it from inside the wrong scale.</li>
+              <li>Added a distinct interstellar-medium stop with a restrained gas-and-dust field beyond the heliopause.</li>
+              <li>Expanded the expedition from Proxima Centauri to a procedural Milky Way: central bulge, stellar bar, two dominant spiral arms, minor arms, the Orion Spur and the Sun’s location.</li>
+              <li>Created a separate galactic coordinate frame so light-year-scale geometry never alters the Solar System’s linear AU coordinates.</li>
+              <li>Added an inward zoom route from the Milky Way through the Orion Spur, nearby-star space, Oort Cloud, interstellar medium, Voyagers, heliosphere boundaries, Pale Blue Dot, Kuiper Belt, asteroid belt, planetary system and final Sun close-up.</li>
+              <li>Added wheel and pinch zoom progression plus a direct inward-journey control. The original soundtrack and existing planetary exploration remain intact.</li>
+            </ul></section>
+            <section class="patch-entry"><h3>Scale and focus refinement</h3><ul>
               <li>Made the two Voyager trajectory guide lines obey Show grid lines; the spacecraft markers remain controlled separately by Show Voyager 1 + Voyager 2.</li>
               <li>Fixed Full, Inner and Extended view switching so it preserves the selected focus object and zoom instead of snapping back to the Sun.</li>
               <li>Refined Inner System framing to use more of the available canvas without changing planetary AU coordinates.</li>
               <li>Corrected the displayed Moon radius to the real 1:3.7 Earth ratio; its overview separation remains identified as enlarged.</li>
               <li>Restored a more prominent Sun display marker while retaining the explicit body-size scale disclaimer.</li>
             </ul></section>
-            <section class="patch-entry"><h3>V5.0 · The personal release</h3><ul>
+            <section class="patch-entry"><h3>The personal release</h3><ul>
               <li>Added the original <em>neonsystem.mp3</em> soundtrack with looping playback, a quiet one-button pause/resume control and browser-autoplay fallback.</li>
               <li>Replaced the initials tile with the project's <em>bg.jpg</em> artwork.</li>
               <li>Improved focus-object camera framing and removed a recursive exploration/focus event.</li>
@@ -345,7 +382,7 @@
               <li>Added live view/focus context, keyboard shortcuts and a compact Connect with Me menu.</li>
               <li>Clarified the difference between linear orbital distances and enlarged display sizes.</li>
             </ul></section>
-            <section class="patch-entry"><h3>V4 · Beyond Neptune &amp; mobile exploration</h3><ul>
+            <section class="patch-entry"><h3>Beyond Neptune &amp; mobile exploration</h3><ul>
               <li>Added the asteroid belt, Kuiper Belt, scattered disk, heliosphere, Oort Cloud concept and Proxima Centauri distance reference.</li>
               <li>Added the interstellar scale journey, Voyager 1 and 2 markers, Pale Blue Dot stop and Voyager Mission Control snapshot.</li>
               <li>Added the installable PWA, mobile touch rotation and pinch zoom, search, random exploration, light-time readout and shareable view links.</li>
@@ -363,7 +400,7 @@
             </ul></section>
             <section class="patch-entry"><h3>V1 · The first orbit</h3><ul><li>The original NEON System visualizer: the first interactive Solar System scene and the foundation for the later 3D rebuild.</li></ul></section>
             <section class="patch-entry patch-feature-list"><h3>What NEON includes today</h3><p>Full, Inner and Extended linear-AU views; orbit and trail controls; pause, time scale and zoom; labels and focus selection; planet search and random discovery; light-travel-time readout; shareable views; close-up exploration and scientific profiles; textured Sun, planets and Moon; atmospheric and surface details; procedural nebulae and layered stars; asteroid and Kuiper belts; scattered disk; heliosphere and solar-wind streamlines; Voyager markers and mission snapshot; Pale Blue Dot; conceptual Oort Cloud; Proxima Centauri reference; mobile gestures; performance mode; PNG export; installable PWA; WebGL renderer with Canvas 2D fallback.</p></section>
-            <section class="patch-roadmap"><span class="patch-kicker">UP NEXT · V5 HOLIDAY ROADMAP</span><strong>STELLAR UPDATE FOR CHRISTMAS</strong><p>The next V5 drop is planned to bring another round of scientific-detail refinements, deeper mission context and carefully tuned mobile and export polish. Roadmap items are plans, not features already shipped.</p></section>
+            <section class="patch-roadmap"><span class="patch-kicker">RELEASE NOTE · 21 DECEMBER 2026</span><strong>FROM THE HELIOSPHERE TO OUR GALACTIC ADDRESS — THEN HOME AGAIN.</strong><p>Christmas update v5.1 extends the NEON expedition beyond the Voyagers and gives the Milky Way its own navigable scale. The homeward zoom closes the loop by revisiting the places that connect our star to the galaxy.</p></section>
             <p class="developer-note">“THANKS FOR SHOWING UP! DO FOLLOW ME, AND CHECK MY OTHER WORK.”</p>
           </div>
         </section>

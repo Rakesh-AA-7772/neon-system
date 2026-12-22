@@ -107,9 +107,9 @@ export const DEEP_SPACE_STOPS = Object.freeze([
     distanceAU: 90,
     distanceText: 'About 90 AU · approximate',
     lightTimeText: 'Sunlight takes about 12 hours 28 minutes to travel 90 AU',
-    focusAU: [90, 0, 0],
-    cameraDistanceAU: 46,
-    visibleExtentAU: 155,
+    focusAU: [0, 0, 0],
+    cameraDistanceAU: 250,
+    visibleExtentAU: 150,
     description: 'The solar wind slows abruptly as it begins to feel the pressure of the surrounding interstellar medium. This boundary is not a perfect sphere and varies with direction and solar conditions.',
     scienceNote: 'Shown as an approximate heliospheric surface. NASA mission observations place the termination shock at different distances along the Voyager trajectories.',
     nasaUrl: 'https://science.nasa.gov/mission/voyager/interstellar-mission/'
@@ -121,9 +121,9 @@ export const DEEP_SPACE_STOPS = Object.freeze([
     distanceAU: 105,
     distanceText: 'Between the approximate 90–120 AU boundaries',
     lightTimeText: 'About 14 h 34 min to the illustrative 105 AU midpoint',
-    focusAU: [105, 0, 0],
-    cameraDistanceAU: 48,
-    visibleExtentAU: 185,
+    focusAU: [0, 0, 0],
+    cameraDistanceAU: 292,
+    visibleExtentAU: 155,
     description: 'The broad region between the termination shock and heliopause. Here the solar wind has slowed, heated and become more compressed as it interacts with the surrounding interstellar environment.',
     scienceNote: '105 AU is only a camera focus inside the region, not a measured boundary. The heliosheath has no single universal radius and its shape changes with direction and solar conditions.',
     nasaUrl: 'https://science.nasa.gov/learn/heat/resource/components-of-the-heliosphere/'
@@ -135,9 +135,9 @@ export const DEEP_SPACE_STOPS = Object.freeze([
     distanceAU: 120,
     distanceText: 'About 120 AU · approximate',
     lightTimeText: 'Sunlight takes about 16 hours 38 minutes to travel 120 AU',
-    focusAU: [120, 0, 0],
-    cameraDistanceAU: 66,
-    visibleExtentAU: 190,
+    focusAU: [0, 0, 0],
+    cameraDistanceAU: 340,
+    visibleExtentAU: 175,
     description: 'The heliopause marks where the outward pressure of the solar wind is balanced by the surrounding interstellar medium. Beyond it, Voyager probes sample interstellar space.',
     scienceNote: 'The heliopause is the edge of the solar-wind bubble, not the outer gravitational edge of the Solar System. The Oort Cloud lies much farther out.',
     nasaUrl: 'https://science.nasa.gov/learn/heat/resource/components-of-the-heliosphere/'
@@ -171,6 +171,20 @@ export const DEEP_SPACE_STOPS = Object.freeze([
     nasaUrl: 'https://science.nasa.gov/mission/voyager/where-are-voyager-1-and-voyager-2-now/'
   }),
   Object.freeze({
+    id: 'interstellar-space',
+    name: 'Interstellar medium',
+    category: 'BETWEEN THE STARS',
+    distanceAU: 600,
+    distanceText: 'Illustrative viewpoint · 600 AU from the Sun',
+    lightTimeText: 'Sunlight takes about 3 days 11 hours to travel 600 AU',
+    focusAU: [600, 0, 0],
+    cameraDistanceAU: 1050,
+    visibleExtentAU: 1900,
+    description: 'Beyond the heliopause, the Voyagers measure the interstellar medium: the extremely thin mixture of gas, dust, charged particles and magnetic fields between stars. It is not an empty void, but it is far thinner than the air around Earth.',
+    scienceNote: 'This is a representative deep-interstellar viewpoint, not a new hard boundary. The interstellar medium begins just outside the heliopause; the Oort Cloud is a much larger, hypothesized comet reservoir that overlaps this broader region.',
+    nasaUrl: 'https://science.nasa.gov/mission/voyager/interstellar-mission/'
+  }),
+  Object.freeze({
     id: 'oort-cloud',
     name: 'Oort Cloud',
     category: 'HYPOTHESIZED COMET RESERVOIR',
@@ -197,5 +211,91 @@ export const DEEP_SPACE_STOPS = Object.freeze([
     description: 'Proxima Centauri is the nearest known star beyond the Sun. Its distance gives a final scale reference beyond the estimated outer reach of the Oort Cloud.',
     scienceNote: 'The star marker is deliberately enlarged and placed along a schematic direction. Its distance is the scientific reference; the rendered marker is not a star-size model.',
     nasaUrl: 'https://science.nasa.gov/'
+  }),
+  Object.freeze({
+    id: 'milky-way',
+    name: 'The Milky Way',
+    category: 'OUR HOME GALAXY',
+    coordinateSystem: 'galactic',
+    distanceAU: null,
+    distanceText: 'A barred spiral galaxy · more than 100,000 light-years across',
+    lightTimeText: 'Light needs over 100,000 years to cross the galactic disk',
+    focusScene: [0, 0, 0],
+    cameraDistanceScene: 230,
+    visibleExtentScene: 104,
+    cameraYaw: 0,
+    cameraPitch: 1.16,
+    description: 'The Solar System is one tiny member of the Milky Way: a vast barred spiral of stars, gas and dust. The view opens above the galactic disk, revealing its central bar, spiral structure and our small position in the Orion Spur.',
+    scienceNote: 'The galaxy is rendered in a separate normalized coordinate frame so its light-year scale does not corrupt the precision of the AU-scale Solar System. Spiral arms and the Sun marker are an educational model, not a star-by-star map.',
+    nasaUrl: 'https://science.nasa.gov/resource/the-milky-way-galaxy/'
+  }),
+  Object.freeze({
+    id: 'orion-spur',
+    name: 'The Orion Spur',
+    category: 'OUR GALACTIC ADDRESS',
+    coordinateSystem: 'galactic',
+    distanceAU: null,
+    distanceText: 'About 26,000 light-years from the Galactic Centre',
+    lightTimeText: 'The Sun takes roughly 230–240 million years to orbit the galaxy',
+    focusScene: [55, 0, 18],
+    cameraDistanceScene: 14,
+    visibleExtentScene: 20,
+    cameraYaw: 0,
+    cameraPitch: 0.92,
+    description: 'Zoom into the small, partial Orion Spur, also called the Local Arm. Our Sun sits here between the larger Sagittarius and Perseus arms—not at the galactic centre and not on one of the two dominant arms.',
+    scienceNote: 'The Sun’s galactic position and the detailed structure of the Milky Way are reconstructed from observations. This close view is a normalized illustration of the local region, not a literal survey of every nearby star.',
+    nasaUrl: 'https://science.nasa.gov/resource/the-milky-way-galaxy/'
+  }),
+  Object.freeze({
+    id: 'sun-close',
+    name: 'The Sun',
+    category: 'HOME · FINAL DESTINATION',
+    distanceAU: 0,
+    distanceText: '0 AU · the centre of our planetary system',
+    lightTimeText: 'Sunlight reaches Earth in about 8 minutes 19 seconds',
+    focusAU: [0, 0, 0],
+    cameraDistanceAU: 3.2,
+    visibleExtentAU: 7,
+    cameraYaw: 0,
+    cameraPitch: 0.20,
+    description: 'The journey returns to the star that connects every scale we crossed: the Sun. From here, the planets, the heliosphere and our place in the Milky Way all belong to one connected system.',
+    scienceNote: 'This final close view is intentionally framed for exploration. The Sun’s displayed size and camera distance are visual aids; the planetary orbit positions elsewhere in NEON remain linear in AU.',
+    nasaUrl: 'https://science.nasa.gov/sun/'
   })
+]);
+
+
+/** The normal outward expedition ends at the Milky Way overview. */
+export const OUTBOUND_STOP_IDS = Object.freeze([
+  'solar-neighborhood',
+  'asteroid-belt',
+  'kuiper-belt',
+  'pale-blue-dot',
+  'termination-shock',
+  'heliosheath',
+  'heliopause',
+  'voyager-2',
+  'voyager-1',
+  'interstellar-space',
+  'oort-cloud',
+  'proxima-centauri',
+  'milky-way'
+]);
+
+/** The inward zoom revisits every major scale landmark and finishes at the Sun. */
+export const HOMEWARD_STOP_IDS = Object.freeze([
+  'orion-spur',
+  'proxima-centauri',
+  'oort-cloud',
+  'interstellar-space',
+  'voyager-1',
+  'voyager-2',
+  'heliopause',
+  'heliosheath',
+  'termination-shock',
+  'pale-blue-dot',
+  'kuiper-belt',
+  'asteroid-belt',
+  'solar-neighborhood',
+  'sun-close'
 ]);

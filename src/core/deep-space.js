@@ -169,29 +169,61 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
   heliosphereGroup.name = 'Heliosphere boundaries · conceptual model';
   const gridLinesGroup = new THREE.Group();
   gridLinesGroup.name = 'Heliosphere wireframes and solar-wind streamlines · optional overlay';
+  const journeyRegionMeshes = new Map();
   function addHeliosphereShell({ xAU, yAU, zAU, color, opacity, name }) {
-    const shell = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 44, 28),
-      new THREE.MeshBasicMaterial({
-        color, transparent: true, opacity,
-        wireframe: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false
-      })
-    );
+    const material = new THREE.MeshBasicMaterial({
+      color, transparent: true, opacity, wireframe: true,
+      depthWrite: false, side: THREE.DoubleSide, toneMapped: false
+    });
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 56, 36), material);
     shell.scale.set(xAU * MODEL_UNITS_PER_AU, yAU * MODEL_UNITS_PER_AU, zAU * MODEL_UNITS_PER_AU);
     shell.name = name;
     shell.frustumCulled = false;
+    shell.userData.baseOpacity = opacity;
     gridLinesGroup.add(shell);
+    return shell;
   }
-  addHeliosphereShell({
+  const heliopauseShell = addHeliosphereShell({
     xAU: 145, yAU: 116, zAU: 116,
-    color: 0x53d7ee, opacity: 0.105,
-    name: 'Heliopause concept surface · around 120 AU'
+    color: 0x53d7ee, opacity: 0.22,
+    name: 'Heliopause concept surface · outer plasma boundary · approximately 120 AU'
   });
-  addHeliosphereShell({
+  const terminationShell = addHeliosphereShell({
     xAU: 92, yAU: 82, zAU: 82,
-    color: 0x9b8cff, opacity: 0.12,
-    name: 'Termination shock concept surface · around 90 AU'
+    color: 0xa99bff, opacity: 0.25,
+    name: 'Termination shock concept surface · solar-wind slowdown · approximately 90 AU'
   });
+
+  // A translucent outer envelope and an inner solar-wind cavity make the
+  // heliosheath read as a real region between two different boundaries.
+  const heliosheathVolume = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 56, 36),
+    new THREE.MeshBasicMaterial({
+      color: 0x1c6e9d, transparent: true, opacity: 0.055,
+      side: THREE.DoubleSide, depthWrite: false, toneMapped: false
+    })
+  );
+  heliosheathVolume.scale.set(139 * MODEL_UNITS_PER_AU, 111 * MODEL_UNITS_PER_AU, 111 * MODEL_UNITS_PER_AU);
+  heliosheathVolume.name = 'Heliosheath volume · compressed solar wind between shock and heliopause';
+  heliosheathVolume.frustumCulled = false;
+  heliosheathVolume.userData.baseOpacity = 0.055;
+  heliosphereGroup.add(heliosheathVolume);
+
+  const solarWindCavity = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 48, 32),
+    new THREE.MeshBasicMaterial({
+      color: 0x3476a5, transparent: true, opacity: 0.035,
+      side: THREE.BackSide, depthWrite: false, toneMapped: false
+    })
+  );
+  solarWindCavity.scale.set(84 * MODEL_UNITS_PER_AU, 76 * MODEL_UNITS_PER_AU, 76 * MODEL_UNITS_PER_AU);
+  solarWindCavity.name = 'Inner solar-wind cavity · conceptual volume';
+  solarWindCavity.frustumCulled = false;
+  heliosphereGroup.add(solarWindCavity);
+
+  journeyRegionMeshes.set('termination-shock', [terminationShell]);
+  journeyRegionMeshes.set('heliosheath', [heliosheathVolume]);
+  journeyRegionMeshes.set('heliopause', [heliopauseShell]);
   // Fine solar-wind streamlines add depth to the heliosphere layer.
   // They are an explanatory schematic, not a plasma-flow simulation.
   const windSegments = [];
@@ -238,6 +270,36 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
   root.add(heliosphereGroup);
   layerGroups.set('grid-lines', gridLinesGroup);
   layerGroups.set('heliosphere', heliosphereGroup);
+
+  const interstellarGroup = new THREE.Group();
+  interstellarGroup.name = 'Local interstellar medium · sparse gas and dust illustration';
+  const randomInterstellar = createSeededRandom(0x1a57e11a);
+  const interstellarCount = lowPowerDevice ? 420 : 1050;
+  const interstellarPositions = new Float32Array(interstellarCount * 3);
+  for (let index = 0; index < interstellarCount; index += 1) {
+    const vertical = randomInterstellar() * 2 - 1;
+    const azimuth = randomInterstellar() * Math.PI * 2;
+    const radiusAU = 350 + randomInterstellar() * 1650;
+    const planar = Math.sqrt(Math.max(0, 1 - vertical * vertical));
+    interstellarPositions[index * 3] = radiusAU * planar * Math.cos(azimuth) * MODEL_UNITS_PER_AU;
+    interstellarPositions[index * 3 + 1] = radiusAU * vertical * MODEL_UNITS_PER_AU;
+    interstellarPositions[index * 3 + 2] = radiusAU * planar * Math.sin(azimuth) * MODEL_UNITS_PER_AU;
+  }
+  const interstellarGeometry = new THREE.BufferGeometry();
+  interstellarGeometry.setAttribute('position', new THREE.BufferAttribute(interstellarPositions, 3));
+  const interstellarDust = new THREE.Points(
+    interstellarGeometry,
+    new THREE.PointsMaterial({
+      color: 0x8fb9d8, size: lowPowerDevice ? 13 : 18,
+      sizeAttenuation: true, transparent: true, opacity: 0.28,
+      depthWrite: false, toneMapped: false
+    })
+  );
+  interstellarDust.name = 'Interstellar gas and dust · illustrative sparse sample';
+  interstellarDust.frustumCulled = false;
+  interstellarGroup.add(interstellarDust);
+  root.add(interstellarGroup);
+  layerGroups.set('interstellar-space', interstellarGroup);
 
   const oortGroup = new THREE.Group();
   oortGroup.name = 'Oort Cloud · conceptual spherical shell';
@@ -364,6 +426,16 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
         if (paths) paths.visible = Boolean(visible);
       }
       return true;
+    },
+    setActiveJourneyStop(stopId) {
+      for (const [regionId, objects] of journeyRegionMeshes) {
+        const active = stopId === regionId;
+        for (const object of objects) {
+          const material = object.material;
+          if (!material || object.userData.baseOpacity === undefined) continue;
+          material.opacity = object.userData.baseOpacity * (active ? 2.35 : 1);
+        }
+      }
     },
     update() {},
     dispose() {
