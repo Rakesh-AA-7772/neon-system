@@ -265,6 +265,11 @@ function createStarSpriteTexture() {
 
   const texture = new THREE.CanvasTexture(surface);
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
   texture.needsUpdate = true;
   return texture;
 }
@@ -1223,8 +1228,9 @@ export function createSolarSystemRenderer({
     // gets its own close look before the camera advances to the next frame.
     if (factor > 1 && nextZoom >= 2.15 &&
         (state.journeyStopId === 'milky-way' || state.homewardJourney)) {
-      advanceHomewardJourney();
-      return;
+      // Advance only when another homeward stop exists. At the final Sun stop,
+      // normal zoom remains available instead of locking the camera.
+      if (advanceHomewardJourney()) return;
     }
     state.targetJourneyZoom = nextZoom;
     onZoomChange?.(state.targetJourneyZoom);
@@ -1256,7 +1262,7 @@ export function createSolarSystemRenderer({
     const stop = DEEP_SPACE_STOPS.find((candidate) => candidate.id === state.journeyStopId);
     for (const line of orbitLines) {
       const bodyId = line.userData.bodyId;
-      line.visible = state.showOrbits && !state.explorationId && (!stop ||
+      line.visible = state.showGridLines && state.showOrbits && !state.explorationId && (!stop ||
         stop.id === 'solar-neighborhood' ||
         (stop.id === 'asteroid-belt' && ['mars', 'jupiter'].includes(bodyId)) ||
         (stop.id === 'kuiper-belt' && bodyId === 'neptune'));
@@ -1271,13 +1277,17 @@ export function createSolarSystemRenderer({
     state.targetJourneyZoom = 1;
     state.targetJourneyYaw = stop.cameraYaw ?? 0;
     state.targetJourneyPitch = stop.cameraPitch ?? Math.atan(0.38);
-    const homewardIndex = HOMEWARD_STOP_IDS.indexOf(stopId);
-    if (homewardIndex >= 0) {
-      state.homewardJourney = true;
-      state.homewardStopIndex = homewardIndex;
-    } else if (stopId === 'milky-way') {
+    if (stopId === 'milky-way') {
       state.homewardJourney = false;
       state.homewardStopIndex = 0;
+    } else if (stopId === 'orion-spur' || stopId === 'sun-close') {
+      state.homewardJourney = true;
+      state.homewardStopIndex = HOMEWARD_STOP_IDS.indexOf(stopId);
+    } else if (state.homewardJourney) {
+      // Several landmarks are shared by the outward and inward routes.
+      // Preserve the current direction instead of inferring it from membership.
+      const homewardIndex = HOMEWARD_STOP_IDS.indexOf(stopId);
+      if (homewardIndex >= 0) state.homewardStopIndex = homewardIndex;
     }
     targetCameraDistance = journeyCameraDistance(stop, 1);
     deepSpaceSystem.setActiveJourneyStop?.(stopId);
@@ -1325,8 +1335,8 @@ export function createSolarSystemRenderer({
       };
       state.journeyStopId = stopId;
       state.journeyReturning = false;
-      state.homewardJourney = false;
-      state.homewardStopIndex = 0;
+      state.homewardJourney = stopId === 'orion-spur' || stopId === 'sun-close';
+      state.homewardStopIndex = Math.max(0, HOMEWARD_STOP_IDS.indexOf(stopId));
       deepSpaceSystem.setActiveJourneyStop?.(stopId);
       state.journeyZoom = 1;
       state.targetJourneyZoom = 1;
@@ -1424,6 +1434,7 @@ export function createSolarSystemRenderer({
     setShowGridLines(enabled) {
       state.showGridLines = Boolean(enabled);
       deepSpaceSystem.setLayerVisible('grid-lines', state.showGridLines);
+      updateOrbitVisibility();
     },
     enterExplore(id) {
       if (!bodyGroups.has(id)) return false;
@@ -1525,6 +1536,7 @@ export function createSolarSystemRenderer({
       state.journeyReturning = false;
       state.homewardJourney = false;
       state.homewardStopIndex = 0;
+      deepSpaceSystem.setActiveJourneyStop?.(null);
       state.journeyZoom = 1;
       state.targetJourneyZoom = 1;
       state.exploreZoom = 1;
@@ -1568,7 +1580,9 @@ export function createSolarSystemRenderer({
       const pixels = new Uint8Array(exportWidth * exportHeight * 4);
       const previousTarget = renderer.getRenderTarget();
       const restoreGridLines = state.showGridLines;
+      state.showGridLines = false;
       deepSpaceSystem.setLayerVisible('grid-lines', false);
+      updateOrbitVisibility();
 
       try {
         renderer.setRenderTarget(target);
@@ -1580,7 +1594,9 @@ export function createSolarSystemRenderer({
       } finally {
         renderer.setRenderTarget(previousTarget);
         target.dispose();
+        state.showGridLines = restoreGridLines;
         deepSpaceSystem.setLayerVisible('grid-lines', restoreGridLines);
+        updateOrbitVisibility();
       }
 
       const output = document.createElement('canvas');

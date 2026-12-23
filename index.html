@@ -6,12 +6,12 @@
     <meta name="theme-color" content="#050711" />
     <meta name="description" content="Explore the Solar System, heliosphere and Milky Way through a cinematic, science-led 3D journey." />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" type="image/svg+xml" sizes="192x192" href="/pwa-icon-192.svg" />
-    <link rel="apple-touch-icon" href="/pwa-icon-512.jpg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-icon-192.png" />
+    <link rel="apple-touch-icon" sizes="512x512" href="/pwa-icon-512.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="NEON System" />
-    <title>NEON System — Solar System &amp; Milky Way Explorer</title>
+    <title>NEON System v6 — Solar System &amp; Milky Way Explorer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -56,11 +56,11 @@
           <div class="switch-grid">
             <label class="switch-row" for="showOrbits"><input id="showOrbits" type="checkbox" checked /><span>Show orbits</span></label>
             <label class="switch-row" for="showTrails"><input id="showTrails" type="checkbox" /><span>Show trails</span></label>
-            <label class="switch-row" for="showGridLines"><input id="showGridLines" type="checkbox" checked /><span>Show grid lines <kbd>G</kbd></span></label>
+            <label class="switch-row" for="showGridLines" title="Master visibility for planetary orbit guides and optional deep-space guide lines. Scientific heliosphere boundaries remain independent."><input id="showGridLines" type="checkbox" checked aria-label="Show grid lines and orbital guides" /><span>Show grid lines <kbd>G</kbd></span></label>
             <label class="switch-row" for="showLabels"><input id="showLabels" type="checkbox" checked /><span>Show labels</span></label>
             <label class="switch-row" for="perfMode"><input id="perfMode" type="checkbox" /><span>Performance mode</span></label>
           </div>
-          <p class="helper-text">Performance mode reduces detail, effects, star count and render resolution.</p>
+          <p class="helper-text">Grid Lines is the master switch for orbital and optional guide overlays. The Show Orbits switch controls planetary orbit paths within that master setting. Scientific heliosphere boundaries appear only in their dedicated journey stages. Performance mode reduces detail, effects, star count and render resolution.</p>
 
           <div class="select-control">
             <label for="centerOn">Focus object</label>
@@ -358,7 +358,25 @@
             <button id="patchNotesClose" class="patch-close" type="button" aria-label="Close patch notes">×</button>
           </header>
           <div class="patch-notes-content">
-            <div class="patch-current"><span class="patch-kicker">CHRISTMAS RELEASE · 21 DEC 2026</span><strong>NEON SYSTEM V5.1 — FROM THE HELIOSPHERE TO THE MILKY WAY</strong><p>A deeper interstellar expedition, a dedicated barred-spiral galaxy scene, and a guided zoom back through every scale to the Sun.</p></div>
+            <div class="patch-current"><span class="patch-kicker">CHRISTMAS RELEASE · 23 DEC 2026</span><strong>NEON SYSTEM V6 — CLEANER SPACE, CLEARER SCIENCE, A COMPLETE GALACTIC JOURNEY</strong><p>V6 rebuilds particle rendering and heliosphere layers, separates permanent scientific boundaries from optional guide lines, fixes journey navigation edge cases, and refreshes the installable app icons.</p></div>
+            <section class="patch-entry"><h3>V6 · Rendering integrity &amp; scientific clarity</h3><ul>
+              <li>Fixed square particle artifacts by applying filtered radial sprite textures to interstellar dust, belt particles and the Milky Way stellar field instead of rendering raw square point primitives.</li>
+              <li>Replaced dense heliosphere wireframe cages with subtle smooth translucent boundaries and a restrained two-surface Heliosheath region.</li>
+              <li>Separated the Termination Shock, Heliosheath and Heliopause geometry from optional guide overlays. The boundaries no longer disappear when Grid Lines is switched off.</li>
+              <li>Show the heliosphere only at its dedicated journey stops; the ordinary Solar System view stays uncluttered.</li>
+              <li>Reduced solar-wind guides to a small set of curved directional paths, shown only in heliosphere stages when Grid Lines is enabled.</li>
+              <li>Made Grid Lines the master control for planetary orbit guides and optional guide overlays; Show Orbits remains the subordinate planetary-orbit switch.</li>
+              <li>Restricted Voyager trajectory guides to Voyager and interstellar stages while retaining separate spacecraft-layer visibility.</li>
+              <li>Fixed inward-journey direction handling at shared route stops and preserved ordinary zoom at the final Sun stop.</li>
+              <li>Replaced the Local Bubble wireframe with a restrained translucent volume and added radial particle textures to galactic star samples.</li>
+              <li>Added dedicated 192 px and 512 px PNG PWA icons and updated the service-worker cache version for v6.</li>
+            </ul></section>
+            <section class="patch-entry"><h3>Verification &amp; compatibility</h3><ul>
+              <li>Added automated release-invariant tests for outward and inward route membership, ordering, and coordinate-frame separation.</li>
+              <li>Kept the existing Three.js/WebGL renderer, Canvas 2D fallback, planetary textures, and original NEON soundtrack.</li>
+              <li>Reviewed responsive journey-panel scrolling, transparent material depth settings, and texture disposal paths.</li>
+              <li>Retained npm install in CI until a complete package-lock.json can be generated and committed; npm ci requires that lockfile and must not be enabled with an incomplete one.</li>
+            </ul></section>
             <section class="patch-entry"><h3>Christmas update · The interstellar frontier</h3><ul>
               <li>Rebuilt the termination shock, heliosheath and heliopause presentation with a visible layered volume, brighter boundary surfaces and a camera frame that shows the heliosphere instead of viewing it from inside the wrong scale.</li>
               <li>Added a distinct interstellar-medium stop with a restrained gas-and-dust field beyond the heliopause.</li>

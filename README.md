@@ -2,6 +2,32 @@
 
 A cinematic, interactive Solar System visualizer built with Vite and Three.js.
 
+## V6 release — Christmas edition · 23 December 2026
+
+NEON System v6 focuses on rendering integrity and scientific clarity while keeping the existing Three.js renderer, planetary data, background soundtrack and mobile exploration.
+
+- Corrected square point artifacts by using filtered radial sprite textures for interstellar dust, belt particles and Milky Way stars.
+- Replaced dense wireframe heliosphere cages with subtle smooth boundaries and a bounded, translucent Heliosheath region.
+- Separated heliosphere boundaries from optional guide lines. Boundaries are visible at the Termination Shock, Heliosheath, Heliopause and interstellar stages; the normal Solar System view remains uncluttered.
+- Made Grid Lines the master switch for planetary orbit guides and optional deep-space overlays. Show Orbits remains a subordinate control.
+- Limited wind streamlines to a small number of directional paths shown only in the relevant journey stages. Voyager trajectory guides are limited to Voyager/interstellar stages.
+- Corrected inward journey direction and final-Sun zoom behavior.
+- Added dedicated 192 px and 512 px PNG PWA icons, refreshed the service-worker cache version and improved mobile journey-panel scrolling.
+- Added Node-based release invariant tests for both routes and the separate galactic coordinate frame.
+
+The heliosphere surfaces remain conceptual and approximately ellipsoidal; they are explanatory geometry, not a direction-resolved plasma model. The Milky Way and Solar System continue using separate normalized and AU coordinate frames respectively.
+
+## Validation
+
+Run the release checks locally with:
+
+```bash
+npm test
+npm run build
+```
+
+The repository does not currently track a `package-lock.json`. CI therefore continues to use `npm install`; switching to `npm ci` is intentionally deferred until a complete lockfile can be generated and committed. `npm ci` without that lockfile would fail rather than improve reproducibility.
+
 ## Features
 
 - Real 3D textured Sun, eight planets and the Moon
@@ -12,13 +38,13 @@ A cinematic, interactive Solar System visualizer built with Vite and Three.js.
 - Main asteroid belt sampled between 2.2–3.3 AU and Kuiper Belt samples between 30–50 AU, with a separate scattered-disk sample extending toward 1,000 AU
 - Approximate heliosphere boundaries, Voyager 1 and 2 position snapshots, a conceptual Oort Cloud and a Proxima Centauri distance reference
 - A camera-driven scale journey through real AU coordinates, including a 40 AU Pale Blue Dot viewpoint, the termination shock, heliosheath and heliopause, and an interstellar-medium stage
-- Subtle explanatory solar-wind streamlines inside the existing heliosphere layer
+- Stage-specific, optional explanatory solar-wind streamlines inside the heliosphere journey
 - A contextual Voyager Mission Control disclosure with distance, speed, radio light-time, mission elapsed clocks and instrument-state snapshot
 - Fresnel-rim atmospheric shells for Venus, Earth, Mars, Uranus and Neptune
 - A drifting procedural cloud layer over Earth, layered Saturn ring bands, Jupiter's Great Red Spot and Mars polar cap accents
 - Planetary physical-property profiles: equatorial diameter, mass, gravity and mean density
 - Two GPU-shaded procedural nebula shells, animated with layered 3D noise rather than a flat background image
-- Three spherical star layers at distinct distances, with drag-linked rotation and camera-movement parallax
+- Three spherical star layers at distinct distances, with filtered radial sprites, drag-linked rotation and camera-movement parallax
 - Ambient deep-space animation continues while orbital motion is paused
 - Eased camera focus transitions
 - Drag to rotate, scroll or slider to zoom, and click a planet for its details
@@ -29,6 +55,7 @@ A cinematic, interactive Solar System visualizer built with Vite and Three.js.
 - Original NEON background soundtrack with looped playback, autoplay-policy fallback and a compact pause/resume control
 - Cinematic PNG export with an optional field-line overlay in the live scene and a clean, branded image export
 - Responsive mobile controls, touch rotation and pinch zoom
+- Version 6 PWA icons in dedicated 192 px and 512 px PNG formats
 
 ## Scientific scale notes
 
@@ -184,7 +211,7 @@ Planetary orbital coordinates continue to use the same linear AU conversion and 
 > THANKS FOR SHOWING UP! DO FOLLOW ME, AND CHECK MY OTHER WORK.
 
 
-## Christmas release — NEON System v5.1 — 21 December 2026
+## Previous milestone — NEON System v5.1 — 21 December 2026
 
 The Christmas v5.1 release expands the scale journey beyond the Voyager spacecraft and into the Milky Way. The heliosphere is now framed as a readable, layered region; the interstellar medium has its own stop; and a procedural barred-spiral Milky Way scene introduces the Galactic Centre, stellar bar, spiral-arm structure, Orion Spur and Sun location. The galaxy uses a separate normalized coordinate frame, preserving the existing linear AU model.
 

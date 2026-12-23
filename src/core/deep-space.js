@@ -9,7 +9,7 @@ function createSeededRandom(seed) {
   };
 }
 
-function createBeltPoints({ count, innerAU, outerAU, maxInclinationDeg, seed, color, size, name }) {
+function createBeltPoints({ count, innerAU, outerAU, maxInclinationDeg, seed, color, size, name, texture }) {
   const random = createSeededRandom(seed);
   const positions = new Float32Array(count * 3);
   const maxInclination = THREE.MathUtils.degToRad(maxInclinationDeg);
@@ -25,8 +25,17 @@ function createBeltPoints({ count, innerAU, outerAU, maxInclinationDeg, seed, co
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   const material = new THREE.PointsMaterial({
-    color, size, sizeAttenuation: true, transparent: true,
-    opacity: 0.9, depthWrite: false, toneMapped: false
+    map: texture,
+    color,
+    size,
+    sizeAttenuation: true,
+    transparent: true,
+    opacity: 0.82,
+    alphaTest: 0.018,
+    blending: THREE.AdditiveBlending,
+    depthTest: true,
+    depthWrite: false,
+    toneMapped: false
   });
   const points = new THREE.Points(geometry, material);
   points.name = name;
@@ -103,6 +112,11 @@ function makeStarTexture() {
   context.fillRect(0, 0, 128, 128);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
   return texture;
 }
 
@@ -111,6 +125,34 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
   root.name = 'NEON deep-space regions at linear AU positions';
   root.frustumCulled = false;
   const layerGroups = new Map();
+  const particleTexture = makeStarTexture();
+  let gridLinesVisible = true;
+  let voyagersVisible = true;
+  let heliosphereEnabled = true;
+  let oortEnabled = true;
+  let interstellarEnabled = true;
+  let activeJourneyStopId = null;
+
+  function updateGuideVisibility() {
+    const heliosphereStage = ['termination-shock', 'heliosheath', 'heliopause', 'interstellar-space']
+      .includes(activeJourneyStopId);
+    const voyagerStage = ['voyager-1', 'voyager-2', 'interstellar-space']
+      .includes(activeJourneyStopId);
+    gridLinesGroup.visible = gridLinesVisible;
+    windGuidesGroup.visible = gridLinesVisible && heliosphereStage;
+    const paths = layerGroups.get('voyager-paths');
+    if (paths) paths.visible = gridLinesVisible && voyagersVisible && voyagerStage;
+    const interstellar = layerGroups.get('interstellar-space');
+    if (interstellar) interstellar.visible = interstellarEnabled && activeJourneyStopId === 'interstellar-space';
+    const oort = layerGroups.get('oort-cloud');
+    if (oort) oort.visible = oortEnabled && activeJourneyStopId === 'oort-cloud';
+  }
+
+  function updateHeliosphereVisibility() {
+    const heliosphereStage = ['termination-shock', 'heliosheath', 'heliopause', 'interstellar-space']
+      .includes(activeJourneyStopId);
+    heliosphereGroup.visible = heliosphereEnabled && heliosphereStage;
+  }
 
   const asteroidGroup = new THREE.Group();
   asteroidGroup.name = 'Main asteroid belt · 2.2–3.3 AU';
@@ -120,6 +162,7 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
     outerAU: DEEP_SPACE_RANGES.asteroidBelt.outerAU,
     maxInclinationDeg: 18, seed: 0x2a57a11,
     color: 0xd0b994, size: lowPowerDevice ? 0.028 : 0.035,
+    texture: particleTexture,
     name: 'Asteroid belt sampled rocky bodies'
   }));
   addCircularBoundary(asteroidGroup, 2.2, 0xb58d6a, 0.30, 'Asteroid belt inner edge · 2.2 AU');
@@ -151,6 +194,7 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
     outerAU: DEEP_SPACE_RANGES.kuiperBelt.outerAU,
     maxInclinationDeg: 22, seed: 0x4b17e2,
     color: 0x83a8c9, size: lowPowerDevice ? 0.045 : 0.055,
+    texture: particleTexture,
     name: 'Kuiper Belt sampled icy bodies'
   }));
   addCircularBoundary(kuiperGroup, 30, 0x5c8cb0, 0.22, 'Kuiper Belt inner edge · 30 AU');
@@ -160,119 +204,139 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
     innerAU: 50, outerAU: 1000,
     maxInclinationDeg: 35, seed: 0x5ca77e,
     color: 0x687fba, size: lowPowerDevice ? 0.07 : 0.09,
+    texture: particleTexture,
     name: 'Scattered disk illustrative sample · 50–1,000 AU'
   }));
   root.add(kuiperGroup);
   layerGroups.set('kuiper-belt', kuiperGroup);
   
   const heliosphereGroup = new THREE.Group();
-  heliosphereGroup.name = 'Heliosphere boundaries · conceptual model';
+  heliosphereGroup.name = 'Heliosphere · independent scientific boundary and region layers';
+  heliosphereGroup.visible = false;
   const gridLinesGroup = new THREE.Group();
-  gridLinesGroup.name = 'Heliosphere wireframes and solar-wind streamlines · optional overlay';
+  gridLinesGroup.name = 'Optional scientific guide lines · controlled by Grid Lines';
+  const windGuidesGroup = new THREE.Group();
+  windGuidesGroup.name = 'Solar-wind streamlines · visible only at heliosphere journey stops';
+  windGuidesGroup.visible = false;
   const journeyRegionMeshes = new Map();
+
   function addHeliosphereShell({ xAU, yAU, zAU, color, opacity, name }) {
     const material = new THREE.MeshBasicMaterial({
-      color, transparent: true, opacity, wireframe: true,
-      depthWrite: false, side: THREE.DoubleSide, toneMapped: false
+      color,
+      transparent: true,
+      opacity,
+      wireframe: false,
+      side: THREE.FrontSide,
+      depthTest: true,
+      depthWrite: false,
+      toneMapped: false
     });
-    const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 56, 36), material);
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 44), material);
     shell.scale.set(xAU * MODEL_UNITS_PER_AU, yAU * MODEL_UNITS_PER_AU, zAU * MODEL_UNITS_PER_AU);
     shell.name = name;
     shell.frustumCulled = false;
+    shell.renderOrder = 2;
     shell.userData.baseOpacity = opacity;
     heliosphereGroup.add(shell);
     return shell;
   }
+
   const heliopauseShell = addHeliosphereShell({
     xAU: 145, yAU: 116, zAU: 116,
-    color: 0x53d7ee, opacity: 0.22,
-    name: 'Heliopause concept surface · outer plasma boundary · approximately 120 AU'
+    color: 0x53d7ee, opacity: 0.065,
+    name: 'Heliopause · smooth translucent outer plasma boundary · approximate 120 AU'
   });
   const terminationShell = addHeliosphereShell({
     xAU: 92, yAU: 82, zAU: 82,
-    color: 0xa99bff, opacity: 0.25,
-    name: 'Termination shock concept surface · solar-wind slowdown · approximately 90 AU'
+    color: 0xa99bff, opacity: 0.075,
+    name: 'Termination shock · smooth translucent solar-wind slowdown boundary · approximate 90 AU'
   });
 
-  // A translucent outer envelope and an inner solar-wind cavity make the
-  // heliosheath read as a real region between two different boundaries.
-  const heliosheathVolume = new THREE.Mesh(
-    new THREE.SphereGeometry(1, 56, 36),
-    new THREE.MeshBasicMaterial({
-      color: 0x1c6e9d, transparent: true, opacity: 0.055,
-      side: THREE.DoubleSide, depthWrite: false, toneMapped: false
-    })
-  );
-  heliosheathVolume.scale.set(139 * MODEL_UNITS_PER_AU, 111 * MODEL_UNITS_PER_AU, 111 * MODEL_UNITS_PER_AU);
-  heliosheathVolume.name = 'Heliosheath volume · compressed solar wind between shock and heliopause';
-  heliosheathVolume.frustumCulled = false;
-  heliosheathVolume.userData.baseOpacity = 0.055;
-  heliosphereGroup.add(heliosheathVolume);
-
-  const solarWindCavity = new THREE.Mesh(
-    new THREE.SphereGeometry(1, 48, 32),
-    new THREE.MeshBasicMaterial({
-      color: 0x3476a5, transparent: true, opacity: 0.035,
-      side: THREE.BackSide, depthWrite: false, toneMapped: false
-    })
-  );
-  solarWindCavity.scale.set(84 * MODEL_UNITS_PER_AU, 76 * MODEL_UNITS_PER_AU, 76 * MODEL_UNITS_PER_AU);
-  solarWindCavity.name = 'Inner solar-wind cavity · conceptual volume';
-  solarWindCavity.frustumCulled = false;
-  heliosphereGroup.add(solarWindCavity);
+  // The heliosheath is represented as a hollow translucent band. The outer
+  // inside-facing surface and inner near-facing surface bound the region,
+  // instead of filling the entire volume with one overlapping sphere.
+  function addSheathSurface({ xAU, yAU, zAU, side, opacity, name }) {
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 64, 44),
+      new THREE.MeshBasicMaterial({
+        color: 0x2d82ad,
+        transparent: true,
+        opacity,
+        side,
+        depthTest: true,
+        depthWrite: false,
+        toneMapped: false
+      })
+    );
+    mesh.scale.set(xAU * MODEL_UNITS_PER_AU, yAU * MODEL_UNITS_PER_AU, zAU * MODEL_UNITS_PER_AU);
+    mesh.name = name;
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 1;
+    mesh.userData.baseOpacity = opacity;
+    heliosphereGroup.add(mesh);
+    return mesh;
+  }
+  const heliosheathOuterSurface = addSheathSurface({
+    xAU: 142, yAU: 113, zAU: 113, side: THREE.BackSide, opacity: 0.022,
+    name: 'Heliosheath outer volume surface · inside of heliopause'
+  });
+  const heliosheathInnerSurface = addSheathSurface({
+    xAU: 95, yAU: 85, zAU: 85, side: THREE.FrontSide, opacity: 0.025,
+    name: 'Heliosheath inner volume surface · just beyond termination shock'
+  });
 
   journeyRegionMeshes.set('termination-shock', [terminationShell]);
-  journeyRegionMeshes.set('heliosheath', [heliosheathVolume]);
+  journeyRegionMeshes.set('heliosheath', [heliosheathOuterSurface, heliosheathInnerSurface]);
   journeyRegionMeshes.set('heliopause', [heliopauseShell]);
-  // Fine solar-wind streamlines add depth to the heliosphere layer.
-  // They are an explanatory schematic, not a plasma-flow simulation.
-  const windSegments = [];
-  const windDirections = 16;
-  const windRadiiAU = [4, 18, 34, 50, 66, 82, 90];
+
+  // A restrained set of curved radial guides explains the solar-wind direction.
+  // These are optional overlays, never part of the permanent boundary geometry.
+  const windDirections = 8;
   for (let index = 0; index < windDirections; index += 1) {
     const azimuth = (index / windDirections) * Math.PI * 2;
-    const elevation = Math.sin(index * 2.399) * 0.12;
+    const elevation = Math.sin(index * 2.399) * 0.085;
     const direction = new THREE.Vector3(
       Math.cos(azimuth) * Math.cos(elevation),
       Math.sin(elevation),
       Math.sin(azimuth) * Math.cos(elevation)
     ).normalize();
     const tangent = new THREE.Vector3(-Math.sin(azimuth), 0, Math.cos(azimuth)).normalize();
-    let previous = null;
-    for (const radiusAU of windRadiiAU) {
-      const bendAU = Math.max(0, radiusAU - 68) * 0.06;
-      const point = direction.clone()
+    const points = [];
+    for (const radiusAU of [8, 28, 48, 68, 88]) {
+      const bendAU = Math.max(0, radiusAU - 62) * 0.045;
+      points.push(direction.clone()
         .multiplyScalar(radiusAU)
         .addScaledVector(tangent, bendAU)
-        .multiplyScalar(MODEL_UNITS_PER_AU);
-      if (previous) {
-        windSegments.push(
-          previous.x, previous.y, previous.z,
-          point.x, point.y, point.z
-        );
-      }
-      previous = point;
+        .multiplyScalar(MODEL_UNITS_PER_AU));
     }
+    const line = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(points),
+      new THREE.LineBasicMaterial({
+        color: 0x62c9e7,
+        transparent: true,
+        opacity: 0.075,
+        blending: THREE.AdditiveBlending,
+        depthTest: true,
+        depthWrite: false,
+        toneMapped: false
+      })
+    );
+    line.name = `Solar-wind streamline ${index + 1} · schematic directional guide`;
+    line.frustumCulled = false;
+    windGuidesGroup.add(line);
   }
-  const windGeometry = new THREE.BufferGeometry();
-  windGeometry.setAttribute('position', new THREE.Float32BufferAttribute(windSegments, 3));
-  const windLines = new THREE.LineSegments(
-    windGeometry,
-    new THREE.LineBasicMaterial({
-      color: 0x62c9e7, transparent: true, opacity: 0.12,
-      depthWrite: false, toneMapped: false
-    })
-  );
-  windLines.name = 'Solar-wind streamlines · schematic explanatory paths';
-  windLines.frustumCulled = false;
-  gridLinesGroup.add(windLines);
-  heliosphereGroup.add(gridLinesGroup);
+  gridLinesGroup.add(windGuidesGroup);
   root.add(heliosphereGroup);
+  root.add(gridLinesGroup);
+  updateGuideVisibility();
+  updateHeliosphereVisibility();
   layerGroups.set('grid-lines', gridLinesGroup);
   layerGroups.set('heliosphere', heliosphereGroup);
+  layerGroups.set('wind-guides', windGuidesGroup);
 
   const interstellarGroup = new THREE.Group();
   interstellarGroup.name = 'Local interstellar medium · sparse gas and dust illustration';
+  interstellarGroup.visible = false;
   const randomInterstellar = createSeededRandom(0x1a57e11a);
   const interstellarCount = lowPowerDevice ? 420 : 1050;
   const interstellarPositions = new Float32Array(interstellarCount * 3);
@@ -290,9 +354,17 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
   const interstellarDust = new THREE.Points(
     interstellarGeometry,
     new THREE.PointsMaterial({
-      color: 0x8fb9d8, size: lowPowerDevice ? 13 : 18,
-      sizeAttenuation: true, transparent: true, opacity: 0.28,
-      depthWrite: false, toneMapped: false
+      map: particleTexture,
+      color: 0x8fb9d8,
+      size: lowPowerDevice ? 5.1 : 6.4,
+      sizeAttenuation: true,
+      transparent: true,
+      opacity: 0.24,
+      alphaTest: 0.018,
+      blending: THREE.AdditiveBlending,
+      depthTest: true,
+      depthWrite: false,
+      toneMapped: false
     })
   );
   interstellarDust.name = 'Interstellar gas and dust · illustrative sparse sample';
@@ -303,6 +375,7 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
 
   const oortGroup = new THREE.Group();
   oortGroup.name = 'Oort Cloud · conceptual spherical shell';
+  oortGroup.visible = false;
   const oortRadius = DEEP_SPACE_RANGES.oortOuterAU * MODEL_UNITS_PER_AU;
   const oortOuter = new THREE.Mesh(
     new THREE.SphereGeometry(oortRadius, lowPowerDevice ? 28 : 40, lowPowerDevice ? 18 : 26),
@@ -313,20 +386,16 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
   );
   oortOuter.name = 'Oort Cloud estimated outer extent · up to 100,000 AU';
   oortGroup.add(oortOuter);
-  const oortWire = new THREE.Mesh(
-    new THREE.SphereGeometry(oortRadius, lowPowerDevice ? 18 : 28, lowPowerDevice ? 12 : 18),
-    new THREE.MeshBasicMaterial({
-      color: 0x9f95df, transparent: true, opacity: 0.05,
-      wireframe: true, depthWrite: false, toneMapped: false
-    })
-  );
-  oortWire.name = 'Oort Cloud estimated outer wireframe';
-  oortGroup.add(oortWire);
   const oortInner = new THREE.Mesh(
     new THREE.SphereGeometry(3500 * MODEL_UNITS_PER_AU, lowPowerDevice ? 24 : 32, lowPowerDevice ? 16 : 22),
     new THREE.MeshBasicMaterial({
-      color: 0xb4a7e8, transparent: true, opacity: 0.08,
-      wireframe: true, depthWrite: false, toneMapped: false
+      color: 0xb4a7e8,
+      transparent: true,
+      opacity: 0.018,
+      side: THREE.BackSide,
+      depthTest: true,
+      depthWrite: false,
+      toneMapped: false
     })
   );
   oortInner.name = 'Oort Cloud possible inner region · 2,000–5,000 AU';
@@ -348,8 +417,17 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
   const oortPoints = new THREE.Points(
     oortGeometry,
     new THREE.PointsMaterial({
-      color: 0xb4a8ed, size: 780, sizeAttenuation: true,
-      transparent: true, opacity: 0.22, depthWrite: false, toneMapped: false
+      map: particleTexture,
+      color: 0xb4a8ed,
+      size: lowPowerDevice ? 1.7 : 2.3,
+      sizeAttenuation: true,
+      transparent: true,
+      opacity: 0.34,
+      alphaTest: 0.018,
+      blending: THREE.AdditiveBlending,
+      depthTest: true,
+      depthWrite: false,
+      toneMapped: false
     })
   );
   oortPoints.name = 'Oort Cloud illustrative particle sample';
@@ -394,7 +472,9 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
     voyagerGroup.add(probe);
   }
   gridLinesGroup.add(voyagerPathsGroup);
+  voyagerPathsGroup.visible = false;
   layerGroups.set('voyager-paths', voyagerPathsGroup);
+  updateGuideVisibility();
   root.add(voyagerGroup);
   layerGroups.set('voyagers', voyagerGroup);
 
@@ -411,6 +491,8 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
   proximaGroup.add(proximaSprite);
   root.add(proximaGroup);
   layerGroups.set('proxima-centauri', proximaGroup);
+  updateGuideVisibility();
+  updateHeliosphereVisibility();
 
   return {
     root,
@@ -418,12 +500,25 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
       const group = layerGroups.get(layerId);
       if (!group) return false;
       group.visible = Boolean(visible);
-      // Show Voyagers controls both probe markers and their separate guide lines.
-      // The guide-line group is also nested in gridLinesGroup, so grid visibility
-      // can hide the two Sun-originating paths without hiding either spacecraft.
+      if (layerId === 'grid-lines') {
+        gridLinesVisible = Boolean(visible);
+        updateGuideVisibility();
+      }
       if (layerId === 'voyagers') {
-        const paths = layerGroups.get('voyager-paths');
-        if (paths) paths.visible = Boolean(visible);
+        voyagersVisible = Boolean(visible);
+        updateGuideVisibility();
+      }
+      if (layerId === 'heliosphere') {
+        heliosphereEnabled = Boolean(visible);
+        updateHeliosphereVisibility();
+      }
+      if (layerId === 'oort-cloud') {
+        oortEnabled = Boolean(visible);
+        updateGuideVisibility();
+      }
+      if (layerId === 'interstellar-space') {
+        interstellarEnabled = Boolean(visible);
+        updateGuideVisibility();
       }
       return true;
     },
@@ -433,13 +528,17 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
         for (const object of objects) {
           const material = object.material;
           if (!material || object.userData.baseOpacity === undefined) continue;
-          material.opacity = object.userData.baseOpacity * (active ? 2.35 : 1);
+          material.opacity = object.userData.baseOpacity * (active ? 2.6 : 1);
         }
       }
+      activeJourneyStopId = stopId;
+      updateGuideVisibility();
+      updateHeliosphereVisibility();
     },
     update() {},
     dispose() {
       proximaTexture.dispose();
+      particleTexture.dispose();
     }
   };
 }

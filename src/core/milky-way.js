@@ -24,6 +24,31 @@ function makeGlowTexture(inner, middle, outer) {
   context.fillRect(0, 0, 128, 128);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  return texture;
+}
+
+function makeStarSpriteTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const context = canvas.getContext('2d');
+  const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gradient.addColorStop(0, 'rgba(255,255,255,1)');
+  gradient.addColorStop(0.13, 'rgba(226,242,255,0.96)');
+  gradient.addColorStop(0.34, 'rgba(137,190,255,0.38)');
+  gradient.addColorStop(1, 'rgba(95,148,255,0)');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 64, 64);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
   return texture;
 }
 
@@ -41,6 +66,7 @@ export function createMilkyWaySystem({ lowPowerDevice = false } = {}) {
   root.visible = false;
 
   const random = seededRandom(0x4d574159);
+  const starTexture = makeStarSpriteTexture();
   const positions = [];
   const colours = [];
   const palette = {
@@ -177,11 +203,15 @@ export function createMilkyWaySystem({ lowPowerDevice = false } = {}) {
   const stars = new THREE.Points(
     starGeometry,
     new THREE.PointsMaterial({
-      size: lowPowerDevice ? 0.48 : 0.62,
+      map: starTexture,
+      size: lowPowerDevice ? 0.56 : 0.72,
       sizeAttenuation: true,
       vertexColors: true,
       transparent: true,
       opacity: 0.88,
+      alphaTest: 0.018,
+      blending: THREE.AdditiveBlending,
+      depthTest: true,
       depthWrite: false,
       toneMapped: false
     })
@@ -280,9 +310,17 @@ export function createMilkyWaySystem({ lowPowerDevice = false } = {}) {
   const localStars = new THREE.Points(
     localGeometry,
     new THREE.PointsMaterial({
-      size: lowPowerDevice ? 0.52 : 0.68, sizeAttenuation: true,
-      vertexColors: true, transparent: true, opacity: 0.9,
-      depthWrite: false, toneMapped: false
+      map: starTexture,
+      size: lowPowerDevice ? 0.54 : 0.72,
+      sizeAttenuation: true,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.9,
+      alphaTest: 0.018,
+      blending: THREE.AdditiveBlending,
+      depthTest: true,
+      depthWrite: false,
+      toneMapped: false
     })
   );
   localStars.name = 'Local stellar neighborhood · illustrative sample';
@@ -292,8 +330,9 @@ export function createMilkyWaySystem({ lowPowerDevice = false } = {}) {
   const bubble = new THREE.Mesh(
     new THREE.SphereGeometry(8.5, 28, 18),
     new THREE.MeshBasicMaterial({
-      color: 0x7edfe9, transparent: true, opacity: 0.13,
-      wireframe: true, depthWrite: false, toneMapped: false
+      color: 0x7edfe9, transparent: true, opacity: 0.028,
+      wireframe: false, side: THREE.FrontSide,
+      depthTest: true, depthWrite: false, toneMapped: false
     })
   );
   bubble.position.copy(localCenter);
@@ -327,10 +366,11 @@ export function createMilkyWaySystem({ lowPowerDevice = false } = {}) {
     sunPosition: localCenter,
     update() {},
     // Geometry and materials are disposed by the renderer's single scene-wide
-    // resource pass. This module owns only the two canvas textures it created.
+    // resource pass. This module owns only its canvas textures.
     dispose() {
       centralTexture.dispose();
       sunTexture.dispose();
+      starTexture.dispose();
     }
   };
 }

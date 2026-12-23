@@ -134,6 +134,7 @@ export function createDeepSpaceJourney({ renderer }) {
   function setActive(stopId) {
     if (!stopId) {
       activeId = null;
+      homewardMode = false;
       panel.hidden = true;
       panel.setAttribute('aria-hidden', 'true');
       regionMap.hidden = true;
@@ -148,6 +149,7 @@ export function createDeepSpaceJourney({ renderer }) {
   }
 
   function open(stopId = 'solar-neighborhood') {
+    homewardMode = stopId === 'orion-spur' || stopId === 'sun-close';
     if (!renderer.enterJourney?.(stopId)) return false;
     setActive(stopId);
     return true;

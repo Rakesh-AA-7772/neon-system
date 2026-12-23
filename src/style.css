@@ -1294,3 +1294,38 @@ html[data-renderer='canvas'] .scene-status-light {
 @media (prefers-reduced-motion: reduce) {
   .journey-return-home { transition: none; }
 }
+
+
+/* V6 · keep the deep-space HUD readable without blocking scene gestures */
+.journey-hud {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
+.journey-hud::-webkit-scrollbar { width: 5px; }
+.journey-hud::-webkit-scrollbar-track { background: rgba(8, 15, 30, .35); }
+.journey-hud::-webkit-scrollbar-thumb {
+  background: rgba(116, 151, 191, .42);
+  border-radius: 99px;
+}
+@media (max-width: 820px) {
+  .journey-hud {
+    top: max(58px, env(safe-area-inset-top));
+    right: 10px;
+    width: min(405px, calc(100% - 20px));
+    max-height: calc(100dvh - max(72px, env(safe-area-inset-top)) - 10px);
+    padding: 15px;
+    border-radius: 14px;
+  }
+  .journey-hud h2 { font-size: clamp(21px, 6vw, 25px); }
+}
+@media (max-width: 420px) {
+  .journey-hud {
+    top: max(52px, env(safe-area-inset-top));
+    right: 7px;
+    width: calc(100% - 14px);
+    max-height: calc(100dvh - max(62px, env(safe-area-inset-top)) - 8px);
+    padding: 13px;
+  }
+  .journey-description { font-size: 9px; }
+}
