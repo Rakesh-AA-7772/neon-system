@@ -1,21 +1,22 @@
-# Neon System — Solar System Visualizer
+# NEON System — Solar System & Deep-Space Explorer
 
 A cinematic, interactive Solar System visualizer built with Vite and Three.js.
 
-## V6 release — Christmas edition · 23 December 2026
+## V7 release — Major Christmas Release 2 · 25 December 2026
 
-NEON System v6 focuses on rendering integrity and scientific clarity while keeping the existing Three.js renderer, planetary data, background soundtrack and mobile exploration.
+V7 makes the Solar System scene date-driven instead of animating planets from randomized starting angles. It keeps the Three.js experience, deep-space journey, existing textures, responsive controls and original soundtrack.
 
-- Corrected square point artifacts by using filtered radial sprite textures for interstellar dust, belt particles and Milky Way stars.
-- Replaced dense wireframe heliosphere cages with subtle smooth boundaries and a bounded, translucent Heliosheath region.
-- Separated heliosphere boundaries from optional guide lines. Boundaries are visible at the Termination Shock, Heliosheath, Heliopause and interstellar stages; the normal Solar System view remains uncluttered.
-- Made Grid Lines the master switch for planetary orbit guides and optional deep-space overlays. Show Orbits remains a subordinate control.
-- Limited wind streamlines to a small number of directional paths shown only in the relevant journey stages. Voyager trajectory guides are limited to Voyager/interstellar stages.
-- Corrected inward journey direction and final-Sun zoom behavior.
-- Added dedicated 192 px and 512 px PNG PWA icons, refreshed the service-worker cache version and improved mobile journey-panel scrolling.
-- Added Node-based release invariant tests for both routes and the separate galactic coordinate frame.
+- Planet positions use JPL approximate Keplerian elements. The 1800–2050 element set covers 2027; JPL's extended element set is used outside this interval.
+- Added a UTC date/time selector, a current-UTC shortcut and a shared simulation clock. Changing the date updates the planets and Moon immediately.
+- Added an approximate Meeus lunar series for geocentric longitude, latitude, distance and phase-dependent placement. It is a visualization model, not a precision lunar ephemeris.
+- Planet rotation now uses the signed sidereal periods in the data model, including retrograde Venus and Uranus. Positions and spin advance from one simulation clock.
+- Increased the common AU scene scale to 40 units per AU. The Sun radius uses its physical radius on this same scale; Mercury's perihelion/aphelion are approximately 33.1/50.2 solar diameters from the Sun's centre.
+- Planet markers use measured physical radii with a small stated visibility floor where a true-size rendering would be sub-pixel. Measured diameters remain in the planet profiles.
+- Added animated photospheric plasma granulation and a warmer corona over the existing Sun texture.
+- Removed the trail renderer and its control. Removed the Grid Lines control and shortcut. Show Orbits now independently controls planetary paths.
+- Applied the date-based ephemeris to the Canvas 2D compatibility renderer. Existing AU-based deep-space layers use the updated scene scale; the Milky Way remains separately normalized.
 
-The heliosphere surfaces remain conceptual and approximately ellipsoidal; they are explanatory geometry, not a direction-resolved plasma model. The Milky Way and Solar System continue using separate normalized and AU coordinate frames respectively.
+The planetary implementation uses JPL approximate Keplerian elements, not numerically integrated Horizons vectors. The Moon uses a shortened Meeus periodic series, and UTC is converted to TT with a fixed current-era offset. Treat the scene as a date-aware educational visualizer, not a navigation-grade ephemeris.
 
 ## Validation
 
@@ -48,21 +49,21 @@ The repository does not currently track a `package-lock.json`. CI therefore cont
 - Ambient deep-space animation continues while orbital motion is paused
 - Eased camera focus transitions
 - Drag to rotate, scroll or slider to zoom, and click a planet for its details
-- Pause, time-scale, focus-object, orbit, trail and label controls
+- Pause, simulation time-scale, UTC date/time, focus-object, independent orbit and label controls
 - Performance mode with reduced sphere detail, fewer stars, disabled atmosphere layers, 1.0 pixel ratio and a 30 FPS cap
 - No real-time shadows or post-processing effects
 - WebGL 2 renderer with a Canvas 2D compatibility fallback
 - Original NEON background soundtrack with looped playback, autoplay-policy fallback and a compact pause/resume control
-- Cinematic PNG export with an optional field-line overlay in the live scene and a clean, branded image export
+- Clean, branded cinematic PNG export
 - Responsive mobile controls, touch rotation and pinch zoom
-- Version 6 PWA icons in dedicated 192 px and 512 px PNG formats
+- Installable PWA with dedicated 192 px and 512 px PNG icons; its service-worker cache is versioned for V7.
 
 ## Scientific scale notes
 
 - Planetary mean Sun distances use NASA Planet Compare's published Orbit Distance values in kilometres. AU values are derived relative to Earth's 149,598,262 km mean distance; these represent orbital semi-major axes, not instantaneous planet-to-Sun distances.
-- The 3D orbit paths share one linear AU scale and use each planet's semi-major axis, eccentricity and inclination. No orbit is compressed or expanded to make the outer planets appear closer.
+- The 3D orbit paths share one linear AU scale and use the selected-date JPL approximate semi-major axes, eccentricities, inclinations and orbital orientation. No orbit is compressed or expanded to make the outer planets appear closer.
 - Full System fits the complete planetary ellipses through Neptune's aphelion (about 30.36 AU). Inner System uses the same coordinates and scale, but frames Mercury through Mars.
-- Camera framing changes only what is visible. Planet display radii use a documented compressed mapping derived from measured physical radii; they are not drawn at the same scale as the linear AU orbit paths. Measured diameters remain visible in exploration profiles.
+- Planetary positions and the Sun's physical radius use one linear AU scale (40 scene units per AU). A small marker floor keeps sub-pixel planets visible; measured diameters remain in the profiles. Heliosphere/Oort geometry remains explanatory, and the Milky Way retains its own normalized galactic frame.
 - The Moon's displayed Earth separation is also enlarged for visibility; its real average distance (384,400 km) is shown in its profile and tooltip.
 - Orbital motion uses simplified Kepler-style ellipses and illustrative starting phases. It is not a date-specific ephemeris or a prediction of exact current planetary positions.
 

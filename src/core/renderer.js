@@ -2,14 +2,15 @@ import * as THREE from 'three';
 import {
   CELESTIAL_BODIES, PLANETS, MOON, formatAU, formatAverageDistance
 } from '../data/solar-system.js';
-import { DEEP_SPACE_STOPS, HOMEWARD_STOP_IDS, MODEL_UNITS_PER_AU } from '../data/deep-space.js';
+import { calculateSolarSystemPositions, getPlanetOrbitPointAU } from './ephemeris.js';
+import { DEEP_SPACE_STOPS, HOMEWARD_STOP_IDS, MODEL_UNITS_PER_AU, AU_KM } from '../data/deep-space.js';
 import { createDeepSpaceSystem } from './deep-space.js';
 import { createMilkyWaySystem } from './milky-way.js';
 import { clamp, MAX_ORBIT_AU, TWO_PI } from './math.js';
 
-const GLOBAL_SPEED = 0.28;
-const MAX_TRAIL_POINTS = 72;
-const ORBIT_SEGMENTS = 144;
+const SIMULATION_DAYS_PER_SECOND = 0.1;
+const SIMULATION_DAY_MS = 86400000;
+const ORBIT_SEGMENTS = 240;
 const FOCUS_CAMERA_FACTOR = 0.11;
 const BACKGROUND_RADIUS = 1200;
 const MIN_BACKGROUND_FAR = 1800;
@@ -23,23 +24,9 @@ function journeyVisibleExtent(stop) {
   return stop.visibleExtentScene ?? (stop.visibleExtentAU * MODEL_UNITS_PER_AU);
 }
 
-function orbitalCoordinates(body, eccentricAnomaly, target = new THREE.Vector3()) {
-  const semiMajor = body.distAU * MODEL_UNITS_PER_AU;
-  const eccentricity = body.orbitalEccentricity || 0;
-  const semiMinor = semiMajor * Math.sqrt(1 - eccentricity * eccentricity);
-  const inclination = THREE.MathUtils.degToRad(body.orbitalInclinationDeg || 0);
-  const x = semiMajor * (Math.cos(eccentricAnomaly) - eccentricity);
-  const planeY = semiMinor * Math.sin(eccentricAnomaly);
-  return target.set(x, planeY * Math.sin(inclination), planeY * Math.cos(inclination));
-}
-
-function eccentricAnomalyFromMean(meanAnomaly, eccentricity) {
-  let estimate = eccentricity < 0.8 ? meanAnomaly : Math.PI;
-  for (let iteration = 0; iteration < 6; iteration += 1) {
-    const error = estimate - eccentricity * Math.sin(estimate) - meanAnomaly;
-    estimate -= error / (1 - eccentricity * Math.cos(estimate));
-  }
-  return estimate;
+function orbitalCoordinates(body, eccentricAnomaly, target = new THREE.Vector3(), utcMs = Date.now()) {
+  const point = getPlanetOrbitPointAU(body.id, eccentricAnomaly, utcMs);
+  return target.set(point.x * MODEL_UNITS_PER_AU, point.y * MODEL_UNITS_PER_AU, point.z * MODEL_UNITS_PER_AU);
 }
 
 function createGlowTexture() {
@@ -59,6 +46,21 @@ function createGlowTexture() {
   return texture;
 }
 
+
+const SUN_PLASMA_VERTEX_SHADER = `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+`;
+const SUN_PLASMA_FRAGMENT_SHADER = `
+precision highp float;
+varying vec2 vUv;
+uniform float uTime;
+float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float noise21(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash21(i),hash21(i+vec2(1.0,0.0)),f.x),mix(hash21(i+vec2(0.0,1.0)),hash21(i+vec2(1.0,1.0)),f.x),f.y);}
+float fbm(vec2 p){float v=0.0,a=0.55;for(int i=0;i<5;i++){v+=noise21(p)*a;p=p*2.03+vec2(13.7,7.1);a*=0.5;}return v;}
+void main(){float t=uTime*0.055;float broad=fbm(vUv*vec2(24.0,14.0)+vec2(t,-t*0.4));float fine=fbm(vUv*vec2(88.0,52.0)+vec2(-t*1.6,t*0.8));float filaments=fbm(vUv*vec2(14.0,42.0)+vec2(t*0.25,-t));float heat=clamp(broad*0.48+fine*0.36+filaments*0.16,0.0,1.0);vec3 c=mix(vec3(0.68,0.055,0.006),vec3(1.0,0.28,0.018),smoothstep(0.16,0.66,heat));c=mix(c,vec3(1.0,0.78,0.30),smoothstep(0.68,0.91,heat));gl_FragColor=vec4(c,0.10+heat*0.28);}
+`;
+function createSunPlasmaMaterial(){return new THREE.ShaderMaterial({uniforms:{uTime:{value:0}},vertexShader:SUN_PLASMA_VERTEX_SHADER,fragmentShader:SUN_PLASMA_FRAGMENT_SHADER,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false});}
 
 const NEBULA_VERTEX_SHADER = `
 varying vec3 vDirection;
@@ -327,7 +329,7 @@ function bodyDistanceLine(body) {
  * once, and scales detail/resolution/frame rate down in Performance Mode.
  */
 export function createSolarSystemRenderer({
-  canvas, tooltip, onSelect, onZoomChange, onExploreChange, onJourneyChange
+  canvas, tooltip, onSelect, onZoomChange, onExploreChange, onJourneyChange, onSimulationTime
 }) {
   const host = canvas.parentElement;
   const hardwareThreads = navigator.hardwareConcurrency || 4;
@@ -359,7 +361,7 @@ export function createSolarSystemRenderer({
   const state = {
     running: true, timeScale: 1, zoom: 1, targetZoom: 1,
     yaw: -0.12, pitch: -0.30, targetYaw: -0.12, targetPitch: -0.30,
-    centerOn: 'sun', showOrbits: true, showTrails: false, showGridLines: true,
+    centerOn: 'sun', showOrbits: true,
     showLabels: true, performanceMode: false, explorationId: null, viewMode: 'full',
     exploreYaw: 0, targetExploreYaw: 0,
     explorePitch: 0.28, targetExplorePitch: 0.28,
@@ -370,8 +372,8 @@ export function createSolarSystemRenderer({
     journeyReturning: false, homewardJourney: false, homewardStopIndex: 0
   };
   let savedOverview = null;
-
-  const angles = Object.fromEntries(CELESTIAL_BODIES.map((body) => [body.id, Math.random() * TWO_PI]));
+  let simulationTimeMs = Date.now();
+  let lastSimulationTimeCallback = 0;
   const bodyGroups = new Map();
   const bodyMeshes = new Map();
   const bodyMaterials = new Map();
@@ -403,12 +405,12 @@ export function createSolarSystemRenderer({
   const starSpriteTexture = createStarSpriteTexture();
   textures.set('star-sprite', starSpriteTexture);
   const sphereMeshes = [];
+  const sunPlasmaLayers = [];
   const atmosphereMeshes = [];
   let earthCloudLayer = null;
   const interactiveMeshes = [];
   const labelElements = new Map();
   const labelPositions = new Map();
-  const trails = new Map();
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
   const worldPoint = new THREE.Vector3();
@@ -418,7 +420,7 @@ export function createSolarSystemRenderer({
   let starField = null;
   let width = 1, height = 1;
   let baseCameraDistance = 100, currentCameraDistance = 100, targetCameraDistance = 100;
-  let frameCount = 0, previousFrameTime = performance.now(), lastTrailTime = 0;
+  let frameCount = 0, previousFrameTime = performance.now();
   let dragging = false, pointerStart = null, pointerMoved = false, suppressClick = false, suppressClickUntil = 0;
   const activePointers = new Map();
   let pinchDistance = 0;
@@ -429,7 +431,8 @@ export function createSolarSystemRenderer({
   const fillLight = new THREE.DirectionalLight(0x9eb7ff, 0.16);
   fillLight.position.set(-18, 24, 32);
   scene.add(fillLight);
-  const sunlight = new THREE.PointLight(0xffe0b3, 96, 0, 2);
+  const physicalScaleFactor = MODEL_UNITS_PER_AU / 1.15;
+  const sunlight = new THREE.PointLight(0xffe0b3, 96 * physicalScaleFactor * physicalScaleFactor, 0, 2);
   systemRoot.add(sunlight);
 
   const textureLoader = new THREE.TextureLoader();
@@ -552,6 +555,16 @@ export function createSolarSystemRenderer({
     mesh.receiveShadow = false;
     group.add(mesh);
 
+    if (body.id === 'sun') {
+      const plasma = new THREE.Mesh(sphereGeometry, createSunPlasmaMaterial());
+      plasma.scale.setScalar(1.018);
+      plasma.name = 'Animated photospheric plasma granulation';
+      plasma.renderOrder = 2;
+      group.add(plasma);
+      sphereMeshes.push(plasma);
+      sunPlasmaLayers.push(plasma);
+    }
+
     group.scale.setScalar(body.visualRadius || 0.1);
     systemRoot.add(group);
     bodyGroups.set(body.id, group);
@@ -590,8 +603,8 @@ export function createSolarSystemRenderer({
     map: glowTexture, color: 0xffd7a6, transparent: true, opacity: 0.60,
     blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false
   }));
-  // Keep the corona close to the Sun instead of washing across the inner orbits.
-  sunGlow.scale.set(0.30, 0.30, 1);
+  // The photosphere remains physical-size; the broad soft sprite represents a visible solar corona.
+  sunGlow.scale.set(6.2, 6.2, 1);
   sunGlow.renderOrder = 3;
   systemRoot.add(sunGlow);
 
@@ -618,22 +631,18 @@ export function createSolarSystemRenderer({
     orbitLines.push(line);
   }
 
-  const trailMaterial = new THREE.LineBasicMaterial({
-    color: 0xaec9ff, transparent: true, opacity: 0.24, depthWrite: false
-  });
-  for (const body of CELESTIAL_BODIES) {
-    if (body.kind === 'star') continue;
-    const geometry = new THREE.BufferGeometry();
-    const attribute = new THREE.BufferAttribute(new Float32Array(MAX_TRAIL_POINTS * 3), 3);
-    attribute.setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute('position', attribute);
-    geometry.setDrawRange(0, 0);
-    const line = new THREE.Line(geometry, trailMaterial);
-    line.name = `${body.name} trail`;
-    line.frustumCulled = false;
-    line.visible = false;
-    systemRoot.add(line);
-    trails.set(body.id, { points: [], geometry, attribute, line });
+  function updateOrbitGeometry(timestampUTC) {
+    for (const line of orbitLines) {
+      const body = PLANETS.find(candidate => candidate.id === line.userData.bodyId);
+      if (!body) continue;
+      const attribute = line.geometry.getAttribute('position');
+      for (let index = 0; index < ORBIT_SEGMENTS; index += 1) {
+        const point = orbitalCoordinates(body, (index / ORBIT_SEGMENTS) * TWO_PI, new THREE.Vector3(), timestampUTC);
+        attribute.setXYZ(index, point.x, point.y, point.z);
+      }
+      attribute.needsUpdate = true;
+      line.geometry.computeBoundingSphere();
+    }
   }
 
   const labelsLayer = document.createElement('div');
@@ -748,8 +757,8 @@ export function createSolarSystemRenderer({
   function getFocusCameraDistance(bodyId) {
     if (bodyId === 'sun') return baseCameraDistance;
     const body = CELESTIAL_BODIES.find((candidate) => candidate.id === bodyId);
-    const bodyClearance = (body?.visualRadius || 0.1) * 18;
-    const contextualDistance = Math.min(baseCameraDistance * FOCUS_CAMERA_FACTOR, 6.2);
+    const bodyClearance = (body?.visualRadius || 0.01) * 24;
+    const contextualDistance = Math.min(baseCameraDistance * FOCUS_CAMERA_FACTOR, 0.85);
     return Math.min(baseCameraDistance, Math.max(contextualDistance, bodyClearance));
   }
 
@@ -795,7 +804,7 @@ export function createSolarSystemRenderer({
 
   function getExplorationCameraDistance(bodyId) {
     const body = CELESTIAL_BODIES.find((candidate) => candidate.id === bodyId);
-    return clamp((body?.visualRadius || 0.1) * 7.8, 0.62, 12);
+    return clamp((body?.visualRadius || 0.01) * 7.8, 0.045, 12);
   }
 
   function bodyWorldPosition(id, target = new THREE.Vector3()) {
@@ -803,30 +812,26 @@ export function createSolarSystemRenderer({
     return group ? target.copy(group.position) : target.set(0, 0, 0);
   }
 
-  function updateBodyPositions(deltaTime) {
+  function updateBodyPositions(timestampUTC = simulationTimeMs) {
+    const ephemeris = calculateSolarSystemPositions(timestampUTC);
+    const daysSinceJ2000 = Number(timestampUTC) / SIMULATION_DAY_MS + 2440587.5 - 2451545.0;
     for (const body of PLANETS) {
+      const position = ephemeris.positionsAU[body.id];
       const group = bodyGroups.get(body.id);
       const mesh = bodyMeshes.get(body.id);
-      if (body.kind === 'star') group.position.set(0, 0, 0);
-      else orbitalCoordinates(body, eccentricAnomalyFromMean(angles[body.id], body.orbitalEccentricity || 0), group.position);
-
+      group.position.set(position.x * MODEL_UNITS_PER_AU, position.y * MODEL_UNITS_PER_AU, position.z * MODEL_UNITS_PER_AU);
       if (body.rotationPeriodHours) {
-        const direction = Math.sign(body.rotationPeriodHours);
-        const spin = 0.075 * (24 / Math.abs(body.rotationPeriodHours)) * direction;
-        mesh.rotation.y += deltaTime * spin;
+        const siderealPeriodDays = body.rotationPeriodHours / 24;
+        mesh.rotation.y = (TWO_PI * daysSinceJ2000 / siderealPeriodDays) % TWO_PI;
       }
     }
-
-    const earthPosition = bodyGroups.get('earth').position;
-    const moonGroup = bodyGroups.get(MOON.id);
-    const moonRadius = MOON.visualOrbitRadius || 0.42;
-    moonGroup.position.set(
-      earthPosition.x + Math.cos(angles.moon) * moonRadius,
-      earthPosition.y + Math.sin(angles.moon) * moonRadius * 0.08,
-      earthPosition.z + Math.sin(angles.moon) * moonRadius
-    );
-    const moonPeriod = Math.abs(MOON.rotationPeriodHours || 655.7);
-    bodyMeshes.get(MOON.id).rotation.y += deltaTime * 0.075 * (24 / moonPeriod);
+    const moon = ephemeris.positionsAU[MOON.id];
+    bodyGroups.get(MOON.id).position.set(moon.x * MODEL_UNITS_PER_AU, moon.y * MODEL_UNITS_PER_AU, moon.z * MODEL_UNITS_PER_AU);
+    if (MOON.rotationPeriodHours) {
+      const siderealPeriodDays = MOON.rotationPeriodHours / 24;
+      bodyMeshes.get(MOON.id).rotation.y = (TWO_PI * daysSinceJ2000 / siderealPeriodDays) % TWO_PI;
+    }
+    return ephemeris;
   }
 
   function updateCamera(deltaTime) {
@@ -920,7 +925,10 @@ export function createSolarSystemRenderer({
     const rect = host.getBoundingClientRect();
     const x = clamp(clientX - rect.left + 15, 8, Math.max(8, width - 300));
     const y = clamp(clientY - rect.top - 12, 8, Math.max(8, height - 100));
-    tooltip.textContent = `${body.name}\n${body.description}\n${bodyDistanceLine(body)}`;
+    const distanceLine = body.kind === 'moon'
+      ? `Current distance from Earth: ${Math.round(bodyGroups.get('moon').position.distanceTo(bodyGroups.get('earth').position) / MODEL_UNITS_PER_AU * AU_KM).toLocaleString('en-US')} km`
+      : bodyDistanceLine(body);
+    tooltip.textContent = `${body.name}\n${body.description}\n${distanceLine}`;
     tooltip.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     tooltip.hidden = false;
     tooltip.style.display = 'block';
@@ -968,40 +976,10 @@ export function createSolarSystemRenderer({
         x, y,
         text: body.kind === 'planet'
           ? `${body.name} · ${formatAU(body.distAU)} AU`
-          : body.kind === 'moon' ? `${body.name} · 384,400 km` : body.name
+          : body.kind === 'moon'
+            ? `${body.name} · ${Math.round(bodyGroups.get('moon').position.distanceTo(bodyGroups.get('earth').position) / MODEL_UNITS_PER_AU * AU_KM).toLocaleString('en-US')} km`
+            : body.name
       });
-    }
-  }
-
-  function clearTrails() {
-    for (const trail of trails.values()) {
-      trail.points.length = 0;
-      trail.geometry.setDrawRange(0, 0);
-      trail.line.visible = false;
-    }
-  }
-
-  function updateTrails(now) {
-    if (state.explorationId || state.journeyStopId || !state.showTrails || now - lastTrailTime < (state.performanceMode ? 150 : 90)) return;
-    lastTrailTime = now;
-    for (const [id, trail] of trails) {
-      const group = bodyGroups.get(id);
-      if (!group) continue;
-      const point = group.position;
-      const previous = trail.points[trail.points.length - 1];
-      if (previous && previous.distanceToSquared(point) < 0.00015) continue;
-      trail.points.push(point.clone());
-      if (trail.points.length > MAX_TRAIL_POINTS) trail.points.shift();
-      const array = trail.attribute.array;
-      for (let index = 0; index < trail.points.length; index += 1) {
-        const value = trail.points[index];
-        array[index * 3] = value.x;
-        array[index * 3 + 1] = value.y;
-        array[index * 3 + 2] = value.z;
-      }
-      trail.attribute.needsUpdate = true;
-      trail.geometry.setDrawRange(0, trail.points.length);
-      trail.line.visible = trail.points.length > 1;
     }
   }
 
@@ -1015,7 +993,7 @@ export function createSolarSystemRenderer({
     sphereGeometry = nextGeometry;
     for (const atmosphere of atmosphereMeshes) atmosphere.visible = !enabled;
     buildStarField(enabled ? 140 : defaultStarCount);
-    if (enabled) clearTrails();
+
     resize();
   }
 
@@ -1030,21 +1008,20 @@ export function createSolarSystemRenderer({
     const deltaTime = Math.min(0.05, Math.max(0, (now - previousFrameTime) / 1000));
     previousFrameTime = now;
     frameCount += 1;
-    const motionDelta = state.running ? deltaTime * state.timeScale : 0;
+    const simulatedDays = state.running ? deltaTime * state.timeScale * SIMULATION_DAYS_PER_SECOND : 0;
+    simulationTimeMs += simulatedDays * SIMULATION_DAY_MS;
     const easing = 1 - Math.exp(-deltaTime * 7.5);
 
     state.yaw += (state.targetYaw - state.yaw) * easing;
     state.pitch += (state.targetPitch - state.pitch) * easing;
     state.zoom += (state.targetZoom - state.zoom) * (1 - Math.exp(-deltaTime * 8));
 
-    for (const body of CELESTIAL_BODIES) {
-      if (body.kind !== 'star' && body.orbitalPeriodDays) {
-        const relativeSpeed = 365.256 / body.orbitalPeriodDays;
-        angles[body.id] += relativeSpeed * GLOBAL_SPEED * motionDelta;
-      }
+    updateBodyPositions(simulationTimeMs);
+    for (const layer of sunPlasmaLayers) layer.material.uniforms.uTime.value += deltaTime;
+    if (now - lastSimulationTimeCallback > 250) {
+      lastSimulationTimeCallback = now;
+      onSimulationTime?.(simulationTimeMs);
     }
-
-    updateBodyPositions(motionDelta);
     updateSystemTransform(deltaTime);
     updateCamera(deltaTime);
     if (state.journeyStopId) {
@@ -1079,7 +1056,7 @@ export function createSolarSystemRenderer({
         layer.rotation.x += deltaTime * drift * 0.22;
       }
     }
-    updateTrails(now);
+
     if (frameCount % (state.performanceMode ? 3 : 2) === 0) updateLabels();
     renderer.render(scene, camera);
   }
@@ -1262,7 +1239,7 @@ export function createSolarSystemRenderer({
     const stop = DEEP_SPACE_STOPS.find((candidate) => candidate.id === state.journeyStopId);
     for (const line of orbitLines) {
       const bodyId = line.userData.bodyId;
-      line.visible = state.showGridLines && state.showOrbits && !state.explorationId && (!stop ||
+      line.visible = state.showOrbits && !state.explorationId && (!stop ||
         stop.id === 'solar-neighborhood' ||
         (stop.id === 'asteroid-belt' && ['mars', 'jupiter'].includes(bodyId)) ||
         (stop.id === 'kuiper-belt' && bodyId === 'neptune'));
@@ -1292,7 +1269,7 @@ export function createSolarSystemRenderer({
     targetCameraDistance = journeyCameraDistance(stop, 1);
     deepSpaceSystem.setActiveJourneyStop?.(stopId);
     resize();
-    clearTrails();
+
     updateLabels();
     updateOrbitVisibility();
     onJourneyChange?.(stopId);
@@ -1315,7 +1292,9 @@ export function createSolarSystemRenderer({
 
   if (tooltip) tooltip.hidden = true;
   resize();
-  updateBodyPositions(0);
+  updateBodyPositions(simulationTimeMs);
+  updateOrbitGeometry(simulationTimeMs);
+  onSimulationTime?.(simulationTimeMs);
   updateSystemTransform(1);
   renderer.setAnimationLoop(animate);
 
@@ -1346,7 +1325,7 @@ export function createSolarSystemRenderer({
       state.zoom = 1;
       state.targetZoom = 1;
       targetCameraDistance = journeyCameraDistance(stop, 1);
-      clearTrails();
+
       updateLabels();
       updateOrbitVisibility();
       resize();
@@ -1388,7 +1367,7 @@ export function createSolarSystemRenderer({
       baseCameraDistance = getBaseCameraDistance();
       targetCameraDistance = getFocusCameraDistance(state.centerOn);
       resize();
-      clearTrails();
+
       updateLabels();
       updateOrbitVisibility();
       onJourneyChange?.(null);
@@ -1399,6 +1378,16 @@ export function createSolarSystemRenderer({
       return deepSpaceSystem.setLayerVisible(layerId, visible);
     },
     setTimeScale(value) { state.timeScale = clamp(Number(value), 0, 8); },
+    setDateTimeUTC(timestampUTC) {
+      const value = Number(timestampUTC);
+      if (!Number.isFinite(value)) return false;
+      simulationTimeMs = value;
+      updateBodyPositions(simulationTimeMs);
+      updateOrbitGeometry(simulationTimeMs);
+      updateLabels();
+      onSimulationTime?.(simulationTimeMs);
+      return true;
+    },
     setZoom(value) {
       const next = clamp(Number(value), 0.5, 10);
       if (state.journeyStopId) {
@@ -1418,22 +1407,13 @@ export function createSolarSystemRenderer({
       if (!state.explorationId) {
         // A view-mode change adjusts the camera framing, not the selected object or zoom.
         targetCameraDistance = getFocusCameraDistance(state.centerOn);
-        clearTrails();
+
       }
       resize();
       return true;
     },
     setShowOrbits(enabled) {
       state.showOrbits = Boolean(enabled);
-      updateOrbitVisibility();
-    },
-    setShowTrails(enabled) {
-      state.showTrails = Boolean(enabled);
-      if (!state.showTrails || state.explorationId) clearTrails();
-    },
-    setShowGridLines(enabled) {
-      state.showGridLines = Boolean(enabled);
-      deepSpaceSystem.setLayerVisible('grid-lines', state.showGridLines);
       updateOrbitVisibility();
     },
     enterExplore(id) {
@@ -1463,7 +1443,7 @@ export function createSolarSystemRenderer({
       targetCameraDistance = getExplorationCameraDistance(id);
       resize();
       updateOrbitVisibility();
-      clearTrails();
+
       updateLabels();
       onExploreChange?.(id);
       onZoomChange?.(1);
@@ -1488,7 +1468,7 @@ export function createSolarSystemRenderer({
       savedOverview = null;
       targetCameraDistance = getFocusCameraDistance(state.centerOn);
       updateOrbitVisibility();
-      clearTrails();
+
       updateLabels();
       onExploreChange?.(null);
       onZoomChange?.(state.targetZoom);
@@ -1550,10 +1530,11 @@ export function createSolarSystemRenderer({
       baseCameraDistance = getBaseCameraDistance();
       onExploreChange?.(null);
       state.showOrbits = true;
-      state.showTrails = false;
-      state.showGridLines = true;
-      deepSpaceSystem.setLayerVisible('grid-lines', true);
       state.showLabels = true;
+      simulationTimeMs = Date.now();
+      updateBodyPositions(simulationTimeMs);
+      updateOrbitGeometry(simulationTimeMs);
+      onSimulationTime?.(simulationTimeMs);
       targetCameraDistance = baseCameraDistance;
       if (state.performanceMode) {
         state.performanceMode = false;
@@ -1563,7 +1544,7 @@ export function createSolarSystemRenderer({
       for (const layerId of ['asteroid-belt', 'kuiper-belt', 'heliosphere', 'oort-cloud', 'voyagers']) {
         deepSpaceSystem.setLayerVisible(layerId, true);
       }
-      clearTrails();
+
       updateOrbitVisibility();
       updateLabels();
       onJourneyChange?.(null);
@@ -1579,11 +1560,6 @@ export function createSolarSystemRenderer({
       });
       const pixels = new Uint8Array(exportWidth * exportHeight * 4);
       const previousTarget = renderer.getRenderTarget();
-      const restoreGridLines = state.showGridLines;
-      state.showGridLines = false;
-      deepSpaceSystem.setLayerVisible('grid-lines', false);
-      updateOrbitVisibility();
-
       try {
         renderer.setRenderTarget(target);
         renderer.render(scene, camera);
@@ -1594,9 +1570,6 @@ export function createSolarSystemRenderer({
       } finally {
         renderer.setRenderTarget(previousTarget);
         target.dispose();
-        state.showGridLines = restoreGridLines;
-        deepSpaceSystem.setLayerVisible('grid-lines', restoreGridLines);
-        updateOrbitVisibility();
       }
 
       const output = document.createElement('canvas');

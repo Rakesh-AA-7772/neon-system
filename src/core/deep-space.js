@@ -94,7 +94,7 @@ function makeVoyagerProbe(name, color) {
   );
   locator.name = `${name} locator light`;
   root.add(locator);
-  root.scale.setScalar(1.15);
+  root.scale.setScalar(MODEL_UNITS_PER_AU);
   return root;
 }
 
@@ -126,7 +126,6 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
   root.frustumCulled = false;
   const layerGroups = new Map();
   const particleTexture = makeStarTexture();
-  let gridLinesVisible = true;
   let voyagersVisible = true;
   let heliosphereEnabled = true;
   let oortEnabled = true;
@@ -138,10 +137,10 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
       .includes(activeJourneyStopId);
     const voyagerStage = ['voyager-1', 'voyager-2', 'interstellar-space']
       .includes(activeJourneyStopId);
-    gridLinesGroup.visible = gridLinesVisible;
-    windGuidesGroup.visible = gridLinesVisible && heliosphereStage;
+    gridLinesGroup.visible = false;
+    windGuidesGroup.visible = false;
     const paths = layerGroups.get('voyager-paths');
-    if (paths) paths.visible = gridLinesVisible && voyagersVisible && voyagerStage;
+    if (paths) paths.visible = false;
     const interstellar = layerGroups.get('interstellar-space');
     if (interstellar) interstellar.visible = interstellarEnabled && activeJourneyStopId === 'interstellar-space';
     const oort = layerGroups.get('oort-cloud');
@@ -161,7 +160,7 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
     innerAU: DEEP_SPACE_RANGES.asteroidBelt.innerAU,
     outerAU: DEEP_SPACE_RANGES.asteroidBelt.outerAU,
     maxInclinationDeg: 18, seed: 0x2a57a11,
-    color: 0xd0b994, size: lowPowerDevice ? 0.028 : 0.035,
+    color: 0xd0b994, size: (lowPowerDevice ? 0.028 : 0.035) * (MODEL_UNITS_PER_AU / 1.15),
     texture: particleTexture,
     name: 'Asteroid belt sampled rocky bodies'
   }));
@@ -174,7 +173,7 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
     { name: 'Pallas marker', au: 2.77, angle: 4.2 },
     { name: 'Hygiea marker', au: 3.14, angle: 5.35 }
   ].forEach((asteroid) => {
-    const marker = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), asteroidMarkerMaterial);
+    const marker = new THREE.Mesh(new THREE.SphereGeometry(0.032 * (MODEL_UNITS_PER_AU / 1.15), 10, 8), asteroidMarkerMaterial);
     marker.position.set(
       Math.cos(asteroid.angle) * asteroid.au * MODEL_UNITS_PER_AU,
       0,
@@ -193,7 +192,7 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
     innerAU: DEEP_SPACE_RANGES.kuiperBelt.innerAU,
     outerAU: DEEP_SPACE_RANGES.kuiperBelt.outerAU,
     maxInclinationDeg: 22, seed: 0x4b17e2,
-    color: 0x83a8c9, size: lowPowerDevice ? 0.045 : 0.055,
+    color: 0x83a8c9, size: (lowPowerDevice ? 0.045 : 0.055) * (MODEL_UNITS_PER_AU / 1.15),
     texture: particleTexture,
     name: 'Kuiper Belt sampled icy bodies'
   }));
@@ -203,7 +202,7 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
     count: lowPowerDevice ? 150 : 380,
     innerAU: 50, outerAU: 1000,
     maxInclinationDeg: 35, seed: 0x5ca77e,
-    color: 0x687fba, size: lowPowerDevice ? 0.07 : 0.09,
+    color: 0x687fba, size: (lowPowerDevice ? 0.07 : 0.09) * (MODEL_UNITS_PER_AU / 1.15),
     texture: particleTexture,
     name: 'Scattered disk illustrative sample · 50–1,000 AU'
   }));
@@ -356,7 +355,7 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
     new THREE.PointsMaterial({
       map: particleTexture,
       color: 0x8fb9d8,
-      size: lowPowerDevice ? 5.1 : 6.4,
+      size: (lowPowerDevice ? 5.1 : 6.4) * (MODEL_UNITS_PER_AU / 1.15),
       sizeAttenuation: true,
       transparent: true,
       opacity: 0.24,
@@ -419,7 +418,7 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
     new THREE.PointsMaterial({
       map: particleTexture,
       color: 0xb4a8ed,
-      size: lowPowerDevice ? 1.7 : 2.3,
+      size: (lowPowerDevice ? 1.7 : 2.3) * (MODEL_UNITS_PER_AU / 1.15),
       sizeAttenuation: true,
       transparent: true,
       opacity: 0.34,
@@ -501,7 +500,7 @@ export function createDeepSpaceSystem({ lowPowerDevice = false } = {}) {
       if (!group) return false;
       group.visible = Boolean(visible);
       if (layerId === 'grid-lines') {
-        gridLinesVisible = Boolean(visible);
+        gridLinesGroup.visible = false;
         updateGuideVisibility();
       }
       if (layerId === 'voyagers') {

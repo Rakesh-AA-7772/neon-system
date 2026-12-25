@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="NEON System" />
-    <title>NEON System v6 — Solar System &amp; Milky Way Explorer</title>
+    <title>NEON System v7 — Solar System &amp; Milky Way Explorer</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
@@ -42,6 +42,12 @@
             <div class="range-heading"><label for="zoom">Zoom</label><output id="zoomValue" for="zoom">1.00</output></div>
             <input id="zoom" type="range" min="0.5" max="10" step="0.01" value="1" />
           </div>
+          <div class="utc-simulation-panel">
+            <div class="range-heading"><label for="simulationDateTime">Simulation date &amp; time</label><output id="simulationUtcReadout">UTC</output></div>
+            <input id="simulationDateTime" type="datetime-local" step="1" aria-label="Simulation date and time, UTC" />
+            <button id="utcNowButton" class="button button-secondary utc-now-button" type="button">Use current UTC ↻</button>
+            <p class="helper-text">All values are UTC. Change the date to reposition the planets and Moon, or return to the current time. Planetary positions use JPL approximate orbital elements.</p>
+          </div>
 
           <div class="range-control view-mode-control">
             <div class="range-heading"><span>Orbit view</span><output>Linear AU</output></div>
@@ -54,13 +60,11 @@
           </div>
 
           <div class="switch-grid">
-            <label class="switch-row" for="showOrbits"><input id="showOrbits" type="checkbox" checked /><span>Show orbits</span></label>
-            <label class="switch-row" for="showTrails"><input id="showTrails" type="checkbox" /><span>Show trails</span></label>
-            <label class="switch-row" for="showGridLines" title="Master visibility for planetary orbit guides and optional deep-space guide lines. Scientific heliosphere boundaries remain independent."><input id="showGridLines" type="checkbox" checked aria-label="Show grid lines and orbital guides" /><span>Show grid lines <kbd>G</kbd></span></label>
+            <label class="switch-row" for="showOrbits"><input id="showOrbits" type="checkbox" checked /><span>Show orbits <kbd>O</kbd></span></label>
             <label class="switch-row" for="showLabels"><input id="showLabels" type="checkbox" checked /><span>Show labels</span></label>
             <label class="switch-row" for="perfMode"><input id="perfMode" type="checkbox" /><span>Performance mode</span></label>
           </div>
-          <p class="helper-text">Grid Lines is the master switch for orbital and optional guide overlays. The Show Orbits switch controls planetary orbit paths within that master setting. Scientific heliosphere boundaries appear only in their dedicated journey stages. Performance mode reduces detail, effects, star count and render resolution.</p>
+          <p class="helper-text">Show Orbits independently controls planetary paths. Trail and grid overlays have been removed. Planetary positions and deep-space AU distances share one linear scale; sub-pixel bodies receive a small visibility floor. The Sun's plasma surface and corona remain animated independently of orbital time.</p>
 
           <div class="select-control">
             <label for="centerOn">Focus object</label>
@@ -97,7 +101,7 @@
             </div>
             <details class="gesture-guide">
               <summary>Touch & keyboard guide</summary>
-              <p>One finger: rotate the system. Two fingers: pinch to zoom. Drag with a mouse to rotate and scroll to zoom. Press Space to pause. Use G for grid lines, O for orbits, T for trails, L for labels, and H for controls.</p>
+              <p>One finger: rotate the system. Two fingers: pinch to zoom. Drag with a mouse to rotate and scroll to zoom. Press Space to pause. Use O for orbits, L for labels, and H for controls.</p>
             </details>
           </div>
           <div class="button-row">
@@ -358,7 +362,23 @@
             <button id="patchNotesClose" class="patch-close" type="button" aria-label="Close patch notes">×</button>
           </header>
           <div class="patch-notes-content">
-            <div class="patch-current"><span class="patch-kicker">CHRISTMAS RELEASE · 23 DEC 2026</span><strong>NEON SYSTEM V6 — CLEANER SPACE, CLEARER SCIENCE, A COMPLETE GALACTIC JOURNEY</strong><p>V6 rebuilds particle rendering and heliosphere layers, separates permanent scientific boundaries from optional guide lines, fixes journey navigation edge cases, and refreshes the installable app icons.</p></div>
+            <div class="patch-current"><span class="patch-kicker">MAJOR CHRISTMAS RELEASE · 25 DEC 2026</span><strong>NEON SYSTEM V7 — DATE-DRIVEN ORBITS, A PHYSICAL AU SCALE, AND SOLAR PLASMA</strong><p>V7 replaces randomized orbital motion with date-based planetary positions, adds a UTC simulation clock and a date-dependent Moon, restores independent orbit controls, and gives the Sun an animated plasma surface.</p></div>
+            <section class="patch-entry"><h3>V7 · Astronomy &amp; UTC simulation</h3><ul>
+              <li>Added editable UTC date/time and a one-click current UTC reset. Selected dates update planetary, Earth and Moon coordinates.</li>
+              <li>Replaced random planet starting angles with JPL approximate Keplerian orbital elements, including eccentricity, inclination, node and perihelion orientation. The 1800–2050 set covers 2027.</li>
+              <li>Added a date-dependent lunar position using a truncated Meeus periodic series, including changing geocentric distance, longitude, latitude and illuminated fraction.</li>
+              <li>Planet rotation now follows signed sidereal periods from the data model. Venus and Uranus retain retrograde rotation; the same UTC simulation clock drives position and spin.</li>
+              <li>Moon distance labels are computed from the Earth–Moon coordinates rather than displaying a fixed mean distance.</li>
+            </ul></section>
+            <section class="patch-entry"><h3>V7 · Solar scale, Sun and interface cleanup</h3><ul>
+              <li>Set a shared linear scene scale of 40 units per AU for the Solar System and existing AU-based deep-space journey. The Milky Way remains in its separately normalized galactic frame.</li>
+              <li>Mercury's perihelion and aphelion are approximately 33.1 and 50.2 solar diameters from the Sun's centre on this scale; elliptical orbits retain their eccentricity.</li>
+              <li>Planetary visual radii now follow physical radii with a small visibility floor for sub-pixel bodies. Physical diameters remain available in the planet profiles.</li>
+              <li>Added a moving photospheric plasma/granulation layer and a warmer, wider corona while retaining the existing Sun texture.</li>
+              <li>Removed the trail renderer and checkbox. Removed the Grid Lines option and shortcut. Show Orbits now controls planetary orbit paths directly.</li>
+              <li>Kept the zoom range at 0.5–10 and applied the same date-based positions to the Canvas 2D compatibility renderer.</li>
+            </ul></section>
+            <div class="patch-current"><span class="patch-kicker">PREVIOUS RELEASE · 23 DEC 2026</span><strong>NEON SYSTEM V6 — CLEANER SPACE, CLEARER SCIENCE, A COMPLETE GALACTIC JOURNEY</strong><p>V6 rebuilt particle rendering and heliosphere layers, separated scientific boundaries from optional guide overlays, fixed journey navigation edge cases, and refreshed the installable app icons.</p></div>
             <section class="patch-entry"><h3>V6 · Rendering integrity &amp; scientific clarity</h3><ul>
               <li>Fixed square particle artifacts by applying filtered radial sprite textures to interstellar dust, belt particles and the Milky Way stellar field instead of rendering raw square point primitives.</li>
               <li>Replaced dense heliosphere wireframe cages with subtle smooth translucent boundaries and a restrained two-surface Heliosheath region.</li>
@@ -417,7 +437,7 @@
               <li>Added distance readouts and separate Full System and Inner System camera framing without changing orbital coordinates.</li>
             </ul></section>
             <section class="patch-entry"><h3>V1 · The first orbit</h3><ul><li>The original NEON System visualizer: the first interactive Solar System scene and the foundation for the later 3D rebuild.</li></ul></section>
-            <section class="patch-entry patch-feature-list"><h3>What NEON includes today</h3><p>Full, Inner and Extended linear-AU views; orbit and trail controls; pause, time scale and zoom; labels and focus selection; planet search and random discovery; light-travel-time readout; shareable views; close-up exploration and scientific profiles; textured Sun, planets and Moon; atmospheric and surface details; procedural nebulae and layered stars; asteroid and Kuiper belts; scattered disk; heliosphere and solar-wind streamlines; Voyager markers and mission snapshot; Pale Blue Dot; conceptual Oort Cloud; Proxima Centauri reference; mobile gestures; performance mode; PNG export; installable PWA; WebGL renderer with Canvas 2D fallback.</p></section>
+            <section class="patch-entry patch-feature-list"><h3>What NEON includes today</h3><p>Full, Inner and Extended linear-AU views; date-driven JPL planetary positions; UTC simulation clock; approximate date-dependent lunar ephemeris and phase; sidereal rotation rates; physical-size planetary markers; independent orbit visibility; pause, time scale and zoom; labels and focus selection; planet search and random discovery; light-travel-time readout; shareable views; close-up exploration and scientific profiles; textured Sun, planets and Moon; animated solar plasma layer and corona; atmospheric and surface details; procedural nebulae and layered stars; asteroid and Kuiper belts; scattered disk; heliosphere and solar-wind region; Voyager markers and mission snapshot; Pale Blue Dot; conceptual Oort Cloud; Proxima Centauri reference; mobile gestures; performance mode; PNG export; installable PWA; WebGL renderer with Canvas 2D fallback.</p></section>
             <section class="patch-roadmap"><span class="patch-kicker">RELEASE NOTE · 21 DECEMBER 2026</span><strong>FROM THE HELIOSPHERE TO OUR GALACTIC ADDRESS — THEN HOME AGAIN.</strong><p>Christmas update v5.1 extends the NEON expedition beyond the Voyagers and gives the Milky Way its own navigable scale. The homeward zoom closes the loop by revisiting the places that connect our star to the galaxy.</p></section>
             <p class="developer-note">“THANKS FOR SHOWING UP! DO FOLLOW ME, AND CHECK MY OTHER WORK.”</p>
           </div>

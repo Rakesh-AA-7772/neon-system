@@ -2,7 +2,7 @@
   "id": "/",
   "name": "NEON System — Solar System & Milky Way Explorer",
   "short_name": "NEON System",
-  "description": "Explore the Solar System, heliosphere and Milky Way in an interactive 3D experience.",
+  "description": "Explore date-driven planetary positions, the Moon, heliosphere and Milky Way in an interactive 3D experience.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

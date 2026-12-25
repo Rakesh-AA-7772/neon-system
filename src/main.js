@@ -11,6 +11,8 @@ let canvas = document.getElementById('canvas');
 const tooltip = document.getElementById('tooltip');
 const zoomInput = document.getElementById('zoom');
 const zoomValue = document.getElementById('zoomValue');
+const simulationDateTime = document.getElementById('simulationDateTime');
+const simulationUtcReadout = document.getElementById('simulationUtcReadout');
 const planetModal = createPlanetModal();
 let explorationHud = null;
 let journeyHud = null;
@@ -27,6 +29,15 @@ const rendererOptions = {
     if (worldSearch && focusSelect) worldSearch.value = focusSelect.selectedOptions[0]?.textContent.trim() || 'Sun';
   },
   onJourneyChange: (stopId) => journeyHud?.setActive(stopId),
+  onSimulationTime: (timestampUTC) => {
+    const date = new Date(timestampUTC);
+    if (!Number.isFinite(date.getTime())) return;
+    const utcValue = date.toISOString().slice(0, 19);
+    if (simulationDateTime && document.activeElement !== simulationDateTime) {
+      simulationDateTime.value = utcValue;
+    }
+    if (simulationUtcReadout) simulationUtcReadout.textContent = utcValue.replace('T', ' ') + ' UTC';
+  },
   onZoomChange: (value) => {
     zoomInput.value = String(value);
     zoomValue.textContent = Number(value).toFixed(2);

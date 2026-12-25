@@ -10,9 +10,9 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
   const zoom = $('zoom');
   const zoomValue = $('zoomValue');
   const showOrbits = $('showOrbits');
-  const showTrails = $('showTrails');
-  const showGridLines = $('showGridLines');
   const showLabels = $('showLabels');
+  const simulationDateTime = $('simulationDateTime');
+  const utcNowButton = $('utcNowButton');
   const sceneModeLabel = $('sceneModeLabel');
   const centerOn = $('centerOn');
   const performanceMode = $('perfMode');
@@ -95,9 +95,17 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
     renderer.setZoom(zoom.value);
   };
   const onShowOrbitsChange = () => renderer.setShowOrbits(showOrbits.checked);
-  const onShowTrailsChange = () => renderer.setShowTrails(showTrails.checked);
-  const onShowGridLinesChange = () => renderer.setShowGridLines?.(showGridLines.checked);
   const onShowLabelsChange = () => renderer.setShowLabels(showLabels.checked);
+  const onSimulationDateChange = () => {
+    if (!simulationDateTime?.value) return;
+    const timestampUTC = Date.parse(`${simulationDateTime.value}Z`);
+    if (Number.isFinite(timestampUTC)) renderer.setDateTimeUTC(timestampUTC);
+  };
+  const onUtcNow = () => {
+    const now = new Date();
+    if (simulationDateTime) simulationDateTime.value = now.toISOString().slice(0, 19);
+    renderer.setDateTimeUTC(now.getTime());
+  };
   const onCenterChange = () => {
     renderer.setCenterOn(centerOn.value);
     updateLightTime();
@@ -137,6 +145,7 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
     url.searchParams.set('focus', centerOn.value);
     url.searchParams.set('view', activeViewMode);
     url.searchParams.set('zoom', Number(zoom.value).toFixed(2));
+    if (simulationDateTime?.value) url.searchParams.set('utc', `${simulationDateTime.value}Z`);
     const value = url.toString();
     try {
       await navigator.clipboard.writeText(value);
@@ -198,10 +207,8 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
     zoom.value = '1';
     zoomValue.textContent = '1.00';
     showOrbits.checked = true;
-    showTrails.checked = false;
-    showGridLines.checked = true;
-    renderer.setShowGridLines?.(true);
     showLabels.checked = true;
+    onUtcNow();
     centerOn.value = 'sun';
     if (worldSearch) worldSearch.value = 'Sun';
     updateLightTime();
@@ -227,7 +234,7 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
       onPauseChange();
     }
     if (!isTyping && !event.repeat) {
-      const shortcutInputs = { KeyG:showGridLines, KeyO:showOrbits, KeyT:showTrails, KeyL:showLabels };
+      const shortcutInputs = { KeyO:showOrbits, KeyL:showLabels };
       const input = shortcutInputs[event.code];
       if (input) {
         event.preventDefault();
@@ -244,9 +251,9 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
   timeScale.addEventListener('input', onTimeScaleInput);
   zoom.addEventListener('input', onZoomInput);
   showOrbits.addEventListener('change', onShowOrbitsChange);
-  showTrails.addEventListener('change', onShowTrailsChange);
-  showGridLines.addEventListener('change', onShowGridLinesChange);
   showLabels.addEventListener('change', onShowLabelsChange);
+  simulationDateTime?.addEventListener('change', onSimulationDateChange);
+  utcNowButton?.addEventListener('click', onUtcNow);
   centerOn.addEventListener('change', onCenterChange);
   performanceMode.addEventListener('change', onPerformanceChange);
   resetButton.addEventListener('click', onReset);
@@ -266,6 +273,14 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
   const sharedFocus = sharedParams.get('focus');
   const sharedView = sharedParams.get('view');
   const sharedZoom = Number(sharedParams.get('zoom'));
+  const sharedUTC = sharedParams.get('utc');
+  if (sharedUTC && Number.isFinite(Date.parse(sharedUTC))) {
+    const timestampUTC = Date.parse(sharedUTC);
+    if (simulationDateTime) simulationDateTime.value = new Date(timestampUTC).toISOString().slice(0, 19);
+    renderer.setDateTimeUTC(timestampUTC);
+  } else {
+    onUtcNow();
+  }
   if (['full', 'inner', 'extended'].includes(sharedView)) {
     renderer.setViewMode(sharedView);
     syncViewMode(sharedView);
@@ -294,9 +309,9 @@ export function bindControls(renderer, { onZoomChange, onExplore } = {}) {
       timeScale.removeEventListener('input', onTimeScaleInput);
       zoom.removeEventListener('input', onZoomInput);
       showOrbits.removeEventListener('change', onShowOrbitsChange);
-      showTrails.removeEventListener('change', onShowTrailsChange);
-      showGridLines.removeEventListener('change', onShowGridLinesChange);
       showLabels.removeEventListener('change', onShowLabelsChange);
+      simulationDateTime?.removeEventListener('change', onSimulationDateChange);
+      utcNowButton?.removeEventListener('click', onUtcNow);
       centerOn.removeEventListener('change', onCenterChange);
       performanceMode.removeEventListener('change', onPerformanceChange);
       resetButton.removeEventListener('click', onReset);

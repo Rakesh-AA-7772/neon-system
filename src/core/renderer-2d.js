@@ -1,13 +1,15 @@
 import { CELESTIAL_BODIES, PLANETS, MOON, formatAU, formatAverageDistance } from '../data/solar-system.js';
 import { MAX_ORBIT_AU, auToWorld, clamp, project, rotateX, rotateY, TWO_PI } from './math.js';
+import { calculateSolarSystemPositions, getPlanetOrbitPointAU } from './ephemeris.js';
+import { AU_KM } from '../data/deep-space.js';
 
-const GLOBAL_SPEED = 0.28;
-const MAX_TRAIL_POINTS = 100;
+const SIMULATION_DAYS_PER_SECOND = 0.1;
+const SIMULATION_DAY_MS = 86400000;
 const FOCAL_LENGTH = 1000;
 const CAMERA_Z = 2000;
 
 /** Canvas renderer for the cinematic (intentionally non-scale) Solar System. */
-export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoomChange, onExploreChange }) {
+export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoomChange, onExploreChange, onSimulationTime }) {
   const context = canvas.getContext('2d', { alpha: true });
   if (!context) throw new Error('This browser does not support the Canvas 2D renderer.');
 
@@ -22,16 +24,15 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
     targetPitch: -0.08,
     centerOn: 'sun',
     showOrbits: true,
-    showTrails: false,
-    showGridLines: true,
     showLabels: true,
     performanceMode: false,
     explorationId: null,
     viewMode: 'full'
   };
 
-  const angles = Object.fromEntries(CELESTIAL_BODIES.map((body) => [body.id, Math.random() * TWO_PI]));
-  const trails = Object.fromEntries(CELESTIAL_BODIES.map((body) => [body.id, []]));
+  let simulationTimeMs = Date.now();
+  let currentPositions = calculateSolarSystemPositions(simulationTimeMs).positionsAU;
+  let lastSimulationTimeCallback = 0;
   const textures = new Map();
   let width = 1;
   let height = 1;
@@ -71,39 +72,16 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
     }
   }
 
-  function eccentricAnomalyFromMean(meanAnomaly, eccentricity) {
-    let estimate = eccentricity < 0.8 ? meanAnomaly : Math.PI;
-    for (let iteration = 0; iteration < 6; iteration += 1) {
-      const error = estimate - eccentricity * Math.sin(estimate) - meanAnomaly;
-      estimate -= error / (1 - eccentricity * Math.cos(estimate));
-    }
-    return estimate;
-  }
-
-  function orbitPosition(body, angle) {
-    const eccentricity = body.orbitalEccentricity || 0;
-    const semiMajor = body.distAU;
-    const semiMinor = semiMajor * Math.sqrt(1 - eccentricity * eccentricity);
-    return {
-      x: semiMajor * (Math.cos(angle) - eccentricity),
-      y: semiMinor * Math.sin(angle)
-    };
+  function orbitPosition(body, eccentricAnomaly) {
+    const point = getPlanetOrbitPointAU(body.id, eccentricAnomaly, simulationTimeMs);
+    return { x: point.x, y: point.z };
   }
 
   function bodyWorldPosition(id) {
-    if (id === MOON.id) {
-      const earth = PLANETS.find((body) => body.id === 'earth');
-      const earthPosition = orbitPosition(earth, angles.earth);
-      const moonOffset = MOON.visualDistanceAU || MOON.distAU;
-      return {
-        x: earthPosition.x + moonOffset * Math.cos(angles.moon),
-        y: earthPosition.y + moonOffset * Math.sin(angles.moon)
-      };
-    }
-    const body = PLANETS.find((candidate) => candidate.id === id);
-    if (!body) return { x: 0, y: 0 };
-    return orbitPosition(body, eccentricAnomalyFromMean(angles[id], body.orbitalEccentricity || 0));
+    const position = currentPositions[id];
+    return position ? { x: position.x, y: position.z } : { x: 0, y: 0 };
   }
+
 
   function getViewRangeAU() {
     if (state.explorationId) return MAX_ORBIT_AU;
@@ -202,22 +180,6 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
     context.restore();
   }
 
-  function appendTrail(id, x, y) {
-    const trail = trails[id];
-    trail.push({ x, y });
-    if (trail.length > MAX_TRAIL_POINTS) trail.shift();
-    if (trail.length < 2) return;
-
-    context.beginPath();
-    trail.forEach((point, index) => {
-      if (index === 0) context.moveTo(point.x, point.y);
-      else context.lineTo(point.x, point.y);
-    });
-    context.strokeStyle = 'rgba(180,200,255,0.19)';
-    context.lineWidth = 1;
-    context.stroke();
-  }
-
   function drawBody(body, screenX, screenY, radius, scale = 1) {
     drawTexture(body, screenX, screenY, radius);
     const label = body.kind === 'planet'
@@ -231,9 +193,15 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
       screenY,
       radius,
       description: body.description,
-      distanceText: formatAverageDistance(body)
+      distanceText: body.kind === 'moon'
+        ? `Current distance from Earth: ${Math.round(Math.hypot(
+          currentPositions.moon.x - currentPositions.earth.x,
+          currentPositions.moon.y - currentPositions.earth.y,
+          currentPositions.moon.z - currentPositions.earth.z
+        ) * AU_KM).toLocaleString('en-US')} km`
+        : formatAverageDistance(body)
     });
-    if (state.showTrails && !state.explorationId && body.id !== 'sun') appendTrail(body.id, screenX, screenY);
+
   }
 
   function drawOrbits(centerX, centerY, pan) {
@@ -280,10 +248,11 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
     state.pitch += (state.targetPitch - state.pitch) * interpolation;
     state.zoom += (state.targetZoom - state.zoom) * 0.18;
 
-    if (state.running) {
-      for (const body of CELESTIAL_BODIES) {
-        if (body.speed) angles[body.id] += body.speed * GLOBAL_SPEED * state.timeScale * deltaTime;
-      }
+    if (state.running) simulationTimeMs += deltaTime * state.timeScale * SIMULATION_DAYS_PER_SECOND * SIMULATION_DAY_MS;
+    currentPositions = calculateSolarSystemPositions(simulationTimeMs).positionsAU;
+    if (now - lastSimulationTimeCallback > 250) {
+      lastSimulationTimeCallback = now;
+      onSimulationTime?.(simulationTimeMs);
     }
 
     context.clearRect(0, 0, width, height);
@@ -298,7 +267,7 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
     if (sunProjected) {
       const sunX = centerX + sunProjected.x - pan.x;
       const sunY = centerY + sunProjected.y - pan.y;
-      const sunRadius = Math.max(0.8, sun.visualRadius * getWorldScale());
+      const sunRadius = Math.max(2.5, sun.visualRadius / 40 * getWorldScale());
       drawSunGlow(sunX, sunY, Math.max(0.8, sunRadius * 0.30));
       drawBody(sun, sunX, sunY, sunRadius, sunProjected.scale);
     }
@@ -317,7 +286,7 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
     }).filter(Boolean).sort((a, b) => a.depth - b.depth);
 
     for (const item of visiblePlanets) {
-      const radius = Math.max(0.35, item.body.visualRadius * getWorldScale() * item.scale);
+      const radius = Math.max(1.5, item.body.visualRadius / 40 * getWorldScale() * item.scale);
       drawBody(item.body, item.x, item.y, radius, item.scale);
     }
 
@@ -326,7 +295,7 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
     if (moonProjected) {
       const moonX = centerX + moonProjected.x - pan.x;
       const moonY = centerY + moonProjected.y - pan.y;
-      const moonRadius = Math.max(0.3, MOON.visualRadius * getWorldScale() * moonProjected.scale);
+      const moonRadius = Math.max(1.1, MOON.visualRadius / 40 * getWorldScale() * moonProjected.scale);
       drawBody(MOON, moonX, moonY, moonRadius, moonProjected.scale);
     }
 
@@ -464,6 +433,7 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
   resizeObserver.observe(canvas.parentElement);
   resize();
   loadTextures();
+  onSimulationTime?.(simulationTimeMs);
 
   canvas.style.touchAction = 'none';
   canvas.addEventListener('pointerdown', onPointerDown);
@@ -486,9 +456,15 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
       return true;
     },
     setShowOrbits(enabled) { state.showOrbits = Boolean(enabled); },
-    setShowTrails(enabled) { state.showTrails = Boolean(enabled); },
-    setShowGridLines(enabled) { state.showGridLines = Boolean(enabled); },
     setShowLabels(enabled) { state.showLabels = Boolean(enabled); },
+    setDateTimeUTC(timestampUTC) {
+      const value = Number(timestampUTC);
+      if (!Number.isFinite(value)) return false;
+      simulationTimeMs = value;
+      currentPositions = calculateSolarSystemPositions(simulationTimeMs).positionsAU;
+      onSimulationTime?.(simulationTimeMs);
+      return true;
+    },
     setCenterOn(id) {
       if (state.explorationId) this.enterExplore(id);
       else state.centerOn = id;
@@ -499,7 +475,7 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
       state.centerOn = id;
       state.zoom = 1;
       state.targetZoom = 7;
-      for (const key of Object.keys(trails)) trails[key] = [];
+
       onExploreChange?.(id);
       onZoomChange?.(7);
       return true;
@@ -529,11 +505,10 @@ export function createCanvasFallbackRenderer({ canvas, tooltip, onSelect, onZoom
       state.viewMode = 'full';
       onExploreChange?.(null);
       state.showOrbits = true;
-      state.showTrails = false;
-      state.showGridLines = true;
+
       state.showLabels = true;
       state.performanceMode = false;
-      for (const key of Object.keys(trails)) trails[key] = [];
+
     },
     saveImage() {
       const output = document.createElement('canvas');

@@ -10,7 +10,7 @@
  * NASA Oort Cloud: https://science.nasa.gov/solar-system/oort-cloud/facts/
  * NASA Voyager status: https://science.nasa.gov/specials/apps/voyager-vital-signs/table/
  */
-export const MODEL_UNITS_PER_AU = 1.15;
+export const MODEL_UNITS_PER_AU = 40;
 export const AU_KM = 149_597_870.7;
 export const AU_LIGHT_SECONDS = 499.004783836;
 
